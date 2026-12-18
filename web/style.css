@@ -54,3 +54,4 @@ a.ref{text-decoration:none;border-bottom:2px dotted var(--soft);cursor:pointer}a
 p.rule{border-left:4px solid var(--memory);background:var(--wash);padding:8px 12px;border-radius:0 10px 10px 0}
 dialog.pop{max-width:min(560px,92vw);border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink)}
 dialog.pop::backdrop{background:rgba(0,0,0,.45)}dialog.pop .close{float:right;min-height:36px}dialog.pop img.pic{max-width:180px}dialog.pop .keeps a{color:inherit}
+.in>.level{display:inline-block;width:auto}
