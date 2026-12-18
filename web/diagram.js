@@ -30,7 +30,7 @@ function diagram(nodes, edges, opts = {}) {
     return `<g class="${cls}"><rect x="${x}" y="${y}" width="${GRID.box[0]}" height="${GRID.box[1]}" rx="10"/>${wrap(words, n.x, n.y)}${k >= 0 && !gap ? `<circle cx="${x + 2}" cy="${y + 2}" r="10" class="badge"/><text x="${x + 2}" y="${y + 6}" class="badge">${k + 1}</text>` : ""}</g>`;
   }).join("");
   const defs = ["", "on"].map((v) => `<marker id="${tag}${v}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="tip${v ? " on" : ""}"/></marker><marker id="${tag}${v}s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="tip${v ? " on" : ""}"/></marker>`).join("");
-  return `<svg class="diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nodes.map(([id, block]) => opts.holes?.[id] === true ? "?" : opts.label?.(id, block) ?? block).join(", "))}"><defs>${defs}</defs>${lines}${boxes}</svg>`;
+  return `<div class="dscroll"><svg class="diagram" viewBox="0 0 ${W} ${H}" style="min-width:${Math.round(W * 0.72)}px" role="img" aria-label="${esc(nodes.map(([id, block]) => opts.holes?.[id] === true ? "?" : opts.label?.(id, block) ?? block).join(", "))}"><defs>${defs}</defs>${lines}${boxes}</svg></div>`;   // on a phone a wide diagram scrolls rather than shrinks past reading
 }
 // Where the line from the middle of box A towards B leaves A's border.
 function rim(A, B) {
