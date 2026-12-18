@@ -5,7 +5,7 @@ also = []
 sites = { hello = "uber" }
 blocks = ["client", "lb", "ws", "service", "geoindex", "kv", "pubsub", "lock", "sql"]
 terms = ["functional", "out-of-scope", "qps", "peak", "napkin", "rest", "partition-key", "stateless", "ttl", "strong-consistency", "trade-off"]
-numbers = ["seconds-day", "redis-rps", "server-rps"]
+numbers = ["seconds-day", "redis-rps", "server-rps", "ws-connections"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

@@ -5,7 +5,7 @@ also = []
 sites = { hello = "ad-click-aggregator" }
 blocks = ["client", "service", "log", "stream", "olap", "blob", "worker", "idemkey", "sketch"]
 terms = ["functional", "out-of-scope", "qps", "peak", "napkin", "rest", "partition-key", "idempotency", "at-least-once", "exactly-once", "watermark", "hot-key", "trade-off"]
-numbers = ["seconds-day", "server-rps"]
+numbers = ["seconds-day", "server-rps", "ssd-scan", "kafka-partition"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

@@ -5,7 +5,7 @@ also = []
 sites = { hello = "web-crawler", primer = "web_crawler" }
 blocks = ["client", "service", "queue", "worker", "dns", "cache", "bloom", "blob", "kv", "hashring"]
 terms = ["functional", "out-of-scope", "napkin", "qps", "rest", "partition-key", "at-least-once", "idempotency", "backpressure", "ttl", "hot-key", "trade-off"]
-numbers = ["seconds-day", "far-round-trip"]
+numbers = ["seconds-day", "far-round-trip", "seconds-month", "server-disk", "hdd-scan", "tls-handshake"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

@@ -1,10 +1,37 @@
 """Check that the data holds together. Run: python3 -m sd.check [problem ids | catalogs]   (it prints what is wrong and exits with 1)."""
+import re
 import sys
 
 from . import kb
 
-UNITS = {"s", "ms", "us", "ns", "rps", "B", "KB", "MB", "GB", "TB"}
+UNITS = {"s", "ms", "us", "ns", "rps", "B", "KB", "MB", "GB", "TB", "MBps", "GBps", "conn"}
 TALK = ["pattern", "scale-up", "trade-off", "failure"]
+REF = re.compile(r"\[([^\]]+)\]\(([a-z]+)-([\w-]+)\)")
+TABLES = {"block": "blocks", "term": "terms", "num": "numbers", "p": "patterns", "knob": "knobs"}
+RULES = ["reqs", "pattern", "data", "design"]          # the decisions that say how to tell; every knob of the deep dive too
+
+
+def texts(value, at):
+    """Every text: *key words* come in pairs, a [link](kind-id) leads to something that exists."""
+    out = []
+    if isinstance(value, dict):
+        for k, v in value.items():
+            out += texts(v, f"{at}.{k}")
+    elif isinstance(value, str):
+        if value.count("*") % 2:
+            out.append(f"{at}: a * without its pair")
+        words, keys = len(REF.sub(r"\1", value).split()), value.count("*") // 2
+        if keys > max(1, words // 15):
+            out.append(f"{at}: {keys} key words in {words} words, keep at most {max(1, words // 15)}: the one that matters most")
+        for _, kind, name in REF.findall(value):
+            if kind not in TABLES or name not in kb.table(TABLES[kind]):
+                out.append(f"{at}: a link to {kind}-{name}, which does not exist")
+    return out
+
+
+def keyed(text):
+    """A long explanation underlines at least one key word."""
+    return len(REF.sub(r"\1", text).split()) < 20 or "*" in text
 
 
 def problem(pid, facts, said, lang):
@@ -110,6 +137,17 @@ def problem(pid, facts, said, lang):
             out.append(f"{at}: [{part}] why is missing")
     if "—" in str(said):
         out.append(f"{at}: an em dash, use a comma or a full stop")
+    for part in RULES:
+        if not said.get(part, {}).get("rule"):
+            out.append(f"{at}: [{part}] rule is missing: how to tell, from the task, what is needed")
+    for k in facts["deep"]["knobs"]:
+        if not said.get("deep", {}).get(k, {}).get("rule"):
+            out.append(f"{at}: [deep.{k}] rule is missing")
+    whys = [(f"[{p}] why", said.get(p, {}).get("why", "")) for p in ("reqs", "scale", "pattern", "data", "design")]
+    whys += [(f"[deep.{k}] why", v.get("why", "")) for k, v in said.get("deep", {}).items()]
+    whys += [(f"[talk.{k}] a", v.get("a", "")) for k, v in said.get("talk", {}).items()]
+    out += [f"{at}: {name} underlines no key word" for name, text in whys if not keyed(text)]
+    out += texts({k: v for k, v in said.items() if k != "text"}, at)
     return out
 
 
@@ -127,6 +165,8 @@ def catalogs(words, lang):
         for v in values:
             if not w.get(v, {}).get("name") or not w.get(v, {}).get("when"):
                 out.append(f"lang/{lang}/knobs.toml: [{knob}.{v}] needs name and when")
+    for name in ("blocks", "terms", "numbers", "patterns", "knobs"):
+        out += texts(words.get(name, {}), f"lang/{lang}/{name}.toml")
     return out
 
 

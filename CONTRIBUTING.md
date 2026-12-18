@@ -49,6 +49,19 @@ A mark is a short phrase, not a sentence: the reader taps the words in the check
 
 Need a block, term, number or knob that is not in `kb/`? Do not add it there: write it with one line of reason into `notes/wanted.md`, and use the closest one that exists.
 
+## Marks inside every text
+
+Every explanation, in a problem and in `lang/*/blocks|terms|numbers|patterns|knobs.toml`, uses two marks:
+
+- `*words*`: a key word, drawn underlined. Mark what the reader must take away: the number, the deciding fact, the result. One mark for every 15 words at most, so a short text has one; never a whole sentence. Not the words everybody knows.
+- `[words](kind-id)`: a link to a card, `block-`, `term-`, `num-`, `p-` or `knob-` and an id from `kb/`. A tap opens the card over the page. Link the first time a block, term or number comes up in a text, not every time.
+
+Every explanation over 20 words underlines at least one key word; `sd.check` says which do not.
+
+## How to tell: the criterion of every decision
+
+`[reqs]`, `[pattern]`, `[data]`, `[design]` and every `[deep.<knob>]` have `rule`: one or two sentences on what in the task decides it, the way the reader can use it on a task they have never seen. A question with its answers: "Can the item change after it is written? No: cache-aside. Yes, and a stale read hurts: write-through." Not this problem's answer again: the test the answer comes from. `[scale] rule` is welcome too.
+
 ## Language
 
 Plain spoken words. Numbers over adjectives. Short sentences. No em dashes: a comma or a full stop. No "robust", "seamless", "leverage". Russian is written as Russian, not translated word for word; terms that are said in English at an interview stay in English (cache-aside, fan-out, WebSocket).

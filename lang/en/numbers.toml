@@ -2,48 +2,108 @@
 
 [seconds-day]
 name = "Seconds in a day"
-what = "86,400 rounded to 10⁵ turns any \"per day\" into \"per second\" in your head: divide by 100,000."
+what = "86,400 rounded to 10⁵ turns any \"per day\" into \"per second\" in your head: *divide by 100,000*."
 
 [memory-read]
 name = "Read from memory"
-what = "Memory is about 1,000 times faster than an SSD, which is why a cache in RAM answers in well under a millisecond."
+what = "Memory is about *1,000 times faster* than an [SSD](num-ssd-read), which is why a [cache](block-cache) in RAM answers in well under a millisecond."
 
 [ssd-read]
 name = "Random read from SSD"
-what = "A database that reads from SSD pays this for every row not in memory, so a query touching 1,000 rows costs about 0.1 s."
+what = "A database that reads from SSD pays this for every row not in [memory](num-memory-read), so a query touching 1,000 rows costs about *0.1 s*."
 
 [dc-round-trip]
 name = "Round trip inside a data center"
-what = "Every call between services costs at least this, so a request that makes 20 calls in a row already spends 10 ms on the network."
+what = "Every call between [services](block-service) costs at least this, so a request that makes 20 calls in a row already spends *10 ms* on the network."
 
 [disk-seek]
 name = "Seek on a spinning disk"
-what = "100 times slower than an SSD read: only about 100 random reads a second per disk, so spinning disks suit long sequential writes and cold archives."
+what = "100 times slower than an [SSD read](num-ssd-read): only about *100 random reads a second* per disk, so spinning disks suit long [sequential writes](num-hdd-scan) and cold archives."
 
 [far-round-trip]
 name = "Round trip across an ocean"
-what = "Light in fiber cannot go faster, so a user far from the server waits this long on every call, and only a nearby region or a CDN helps."
+what = "Light in fiber cannot go faster, so a user far from the server waits this long *on every call*, and only a nearby region or a [CDN](block-cdn) helps."
 
 [server-rps]
 name = "Requests a second, one app server"
-what = "Divide the peak QPS by this to know how many app servers you need, then add some for failures."
+what = "Divide the [peak](term-peak) QPS by this to know *how many app servers* you need, then add some for failures."
 
 [redis-rps]
 name = "Operations a second, one Redis node"
-what = "One cache node takes about 10 times what a database node takes, which is why a cache in front saves the database."
+what = "One [cache](block-cache) node takes about *10 times* what a [database node](num-sql-rps) takes, which is why a cache in front saves the database."
 
 [sql-rps]
 name = "Simple reads a second, one SQL node"
-what = "Past this, one database node is not enough: add replicas for reads, a cache, or shards."
+what = "Past this, one database node is *not enough*: add [replicas](block-replica) for reads, a [cache](block-cache), or [shards](block-shard)."
 
 [id-size]
 name = "Size of an ID"
-what = "A 64-bit number: a billion IDs take 8 GB, which helps count the size of indexes and lists of followers."
+what = "A 64-bit number: a billion [IDs](block-idgen) take *8 GB*, which helps count the size of indexes and lists of followers."
 
 [row-size]
 name = "Size of a short row"
-what = "Multiply by the number of rows to count storage: a billion rows of 1 KB is 1 TB."
+what = "Multiply by the number of rows to [count storage](term-napkin): a billion rows of 1 KB is *1 TB*."
 
 [photo-size]
 name = "Size of a photo"
-what = "Photos, not rows, fill the storage: a million uploads a day is 2 TB a day, which points to object storage and a CDN."
+what = "Photos, not rows, fill the storage: a million uploads a day is *2 TB a day*, which points to [object storage](block-blob) and a [CDN](block-cdn)."
+
+[nic-bandwidth]
+name = "Network card of one server"
+what = "A 10 Gbit/s card moves about *1 GB a second*. A server that hands out files or video hits this *before its CPU*, so the bytes go out through a [CDN](block-cdn) or straight from [object storage](block-blob)."
+
+[memory-scan]
+name = "Read memory in a row"
+what = "1 MB read in order takes about 0.1 ms, so a pass over a few million small items in RAM takes milliseconds, and [scanning all](knob-geo) can be *enough without an index*."
+
+[ssd-scan]
+name = "Read an SSD in a row"
+what = "A full pass over 1 TB takes about *15 minutes* on one disk, so a query over all the data needs many disks at once, like an [analytics store](block-olap) spread over nodes."
+
+[hdd-scan]
+name = "Read or write a spinning disk in a row"
+what = "In order, a cheap spinning disk is only *10 times slower* than an [SSD](num-ssd-scan), against 100 times for [random reads](num-disk-seek). Data that is only appended, like a [log](block-log) or an archive of pages, fits it well."
+
+[kafka-partition]
+name = "Writes into one Kafka partition"
+what = "Plan about 10 MB a second per [partition](block-log): 1 GB a second of events needs about 100 partitions, and that number also *caps how many consumers* read in parallel."
+
+[wide-writes]
+name = "Writes a second, one wide-column node"
+what = "About what one [SQL node](num-sql-rps) reads, but writes are appends and nodes share nothing, so *10 nodes take 10 times as many*. That is why a huge flow of writes goes to a [wide-column store](block-wide)."
+
+[ws-connections]
+name = "Open connections on one server"
+what = "A tuned server holds about 100,000 mostly idle [WebSocket](block-ws) connections. 10 million users online need about *100 gateways*, and you must know which one holds whom."
+
+[message-size]
+name = "Size of a chat message"
+what = "The text of a message or a short post, well under a [row of 1 KB](num-row-size) with its fields. 20 billion messages a day are *2 TB a day* of text alone."
+
+[video-minute]
+name = "One minute of HD video"
+what = "1080p streams at 5 to 8 Mbit/s, so a minute is *about 50 MB*. Video, not [photos](num-photo-size) or text, decides the size of storage and the bill for the CDN."
+
+[seconds-month]
+name = "Seconds in a month"
+what = "30 [days](num-seconds-day) of 86,400 seconds is 2.6 million, round it to 2.5 × 10⁶: 100 million things a month is about *40 a second*."
+
+[tls-handshake]
+name = "New HTTPS connection to a far user"
+what = "TCP and TLS take *2 round trips* before the first byte, 100 ms for a user 50 ms away. Keep connections open and end TLS close to the user, at a [CDN](block-cdn) or edge, to *pay it once*."
+
+[page-budget]
+name = "Time budget of one request"
+what = "Users still call a page fast at about 200 ms [p99](term-p99). Take away the network, and the server has *about 100 ms* for all its calls, so only a few calls in a row fit."
+
+[region-lag]
+name = "Copy lag to another region"
+what = "An async copy to another region is usually *under a second* behind, and seconds or more under load. A read there may show old data, so whatever must be [strongly consistent](term-strong-consistency) is *written in one region*."
+
+[server-ram]
+name = "Memory of one server"
+what = "Count with about 100 GB a box: a hot set of 1 TB needs *10 cache nodes*, and all the counters of a [rate limiter](block-limiter) fit in one."
+
+[server-disk]
+name = "Disk of one server"
+what = "A box holds about 10 TB on a few SSDs: 1 PB of data needs *100 machines*, 300 with three copies, which is why big files go to [object storage](block-blob) *instead of your own disks*."

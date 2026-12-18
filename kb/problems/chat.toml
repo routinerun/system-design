@@ -5,7 +5,7 @@ also = []
 sites = { hello = "whatsapp" }
 blocks = ["client", "ws", "pubsub", "wide", "kv", "worker", "push", "idemkey"]
 terms = ["functional", "out-of-scope", "dau", "qps", "napkin", "rest", "partition-key", "at-least-once", "idempotency", "exactly-once", "ttl"]
-numbers = ["seconds-day", "dc-round-trip", "far-round-trip"]
+numbers = ["seconds-day", "dc-round-trip", "far-round-trip", "ws-connections", "wide-writes", "message-size"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

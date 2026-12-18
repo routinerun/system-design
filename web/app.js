@@ -10,6 +10,11 @@ const sname = (s) => txt(`step.${s}.name`);
 const title = (pid) => W()[pid].title;
 const num = (pid) => D.path.indexOf(pid) + 1;
 const fmt = (value, unit) => `${new Intl.NumberFormat(U.lang, { maximumSignificantDigits: 3 }).format(value)} ${txt("units." + unit)}`;
+// Marks inside any text: *words* = a key word, underlined; [words](term-x) = a link to a block, term, number, pattern or knob.
+const REF = /\[([^\]]+)\]\(((?:block|term|num|p|knob)-[\w-]+)\)/g, KEY = /\*([^*]+)\*/g;
+const say = (t) => esc(t ?? "").replace(REF, (m, w, id) => `<a class="ref" href="#${id}" data-ref="${id}">${w}</a>`).replace(KEY, "<u>$1</u>");
+const plain = (t) => (t ?? "").replace(REF, "$1").replace(KEY, "$1");
+const rule = (t) => t ? `<p class="rule"><b>${esc(txt("own.rule"))}</b> ${say(t)}</p>` : "";
 const listOf = (items) => `<ul class="plain">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
 
 /* ---------- what there is to know ---------- */
@@ -25,58 +30,73 @@ const SHARED = {
   deep: (pid) => Object.keys(PROB[pid].deep.knobs).map((k) => "knob-" + k),
   talk: () => [],
 };
-// An address: block-<id>, term-<id>, num-<id>, how-<step>, p-<pattern>, frame-<pattern>, knob-<knob>, or <problem>-<step>.
+// An address: block-<id>, term-<id>, num-<id>, how-<step>, p-<pattern>, frame-<pattern>, knob-<knob>, <problem>-<step>,
+// or <problem>-<step>-<part>: the deep dive has a part per knob, the interview a part per question and per swap (s-<swap>).
+const TALK = ["pattern", "scale-up", "trade-off", "failure"];
+const partsOf = (pid, step) => step === "deep" ? Object.keys(PROB[pid].deep.knobs) : step === "talk" ? [...TALK, ...Object.keys(PROB[pid].swaps).map((x) => "s-" + x)] : [""];
 const KINDS = ["block", "term", "num", "how", "p", "frame", "knob"];
 function spot(id) {
-  const own = id.match(new RegExp(`^(.+)-(${OWN.join("|")})$`));
-  if (own && PROB[own[1]]) return { kind: "own", pid: own[1], step: own[2] };
+  const own = id.match(new RegExp(`^(.+?)-(${OWN.join("|")})(?:-(.+))?$`));
+  if (own && PROB[own[1]]) return { kind: "own", pid: own[1], step: own[2], part: own[3] ?? "" };
   const cut = id.indexOf("-"), kind = id.slice(0, cut), name = id.slice(cut + 1);
   return KINDS.includes(kind) ? { kind, name } : null;
 }
 const Sec = {
   path: D.path,
   steps: () => STEPS,
-  items: (pid, step) => [...SHARED[step](pid), ...(D.steps[step].own ? [`${pid}-${step}`] : [])],
+  items: (pid, step) => [...SHARED[step](pid), ...(D.steps[step].own ? partsOf(pid, step).map((x) => x ? `${pid}-${step}-${x}` : `${pid}-${step}`) : [])],
   group: (id) => { const s = spot(id); return s?.kind === "own" ? s.pid : s?.kind ?? id; },
   face, question, home,
   summary: () => [`## ${txt("learn.met", { n: D.path.filter(passed).length, all: D.path.length })}`, D.path.filter((pid) => doneIn(pid).length).map((pid) => `- ${title(pid)}: ${passed(pid) ? txt("learn.passed") : txt("learn.steps", { n: doneIn(pid).length, all: STEPS.length })}`).join("\n")],
   redraw: () => route(),
 };
 redraw = () => route();
+// The deep dive and the interview were one part each; now they are a part per knob, question and swap. A mark moves to all of them.
+{ const k = { ...knownNow() }; let moved = false;
+  for (const pid of D.path) for (const step of ["deep", "talk"]) if (k[`${pid}-${step}`]) { for (const x of partsOf(pid, step)) k[`${pid}-${step}-${x}`] ??= k[`${pid}-${step}`]; delete k[`${pid}-${step}`]; moved = true; }
+  if (moved) keepKnown(k, false); }
 
 /* ---------- the parts of a step: shared ones and the problem's own ---------- */
 const kindOf = (b) => D.blocks[b]?.kind;
 function blockBody(b) {
   const w = X.blocks?.[b] ?? {};
   const pic = D.pictures.includes(b) ? `<img class="pic" src="img/blocks/${b}.webp" alt="" loading="lazy" width="360" height="300">` : "";
-  return `${pic}<p>${esc(w.what ?? "")}</p><p><b>${esc(txt("blocks.when"))}</b> ${esc(w.when ?? "")}</p><p><b>${esc(txt("blocks.cost"))}</b> ${esc(w.cost ?? "")}</p>`;
+  return `${pic}<p>${say(w.what)}</p><p><b>${esc(txt("blocks.when"))}</b> ${say(w.when)}</p><p><b>${esc(txt("blocks.cost"))}</b> ${say(w.cost)}</p>`;
 }
-const termBody = (t) => `<p>${esc(X.terms?.[t]?.what ?? "")}</p><p class="soft">${esc(X.terms?.[t]?.example ?? "")}</p>`;
-const numberBody = (n) => `<p class="big">${esc(fmt(D.numbers[n].value, D.numbers[n].unit))}</p><p>${esc(X.numbers?.[n]?.what ?? "")}</p>`;
-const patternBody = (p) => `<p>${esc(X.patterns?.[p]?.idea ?? "")}</p><p><b>${esc(txt("patterns.signs"))}</b> ${esc(X.patterns?.[p]?.signs ?? "")}</p><p><b>${esc(txt("patterns.why"))}</b> ${esc(X.patterns?.[p]?.why ?? "")}</p>`;
+const termBody = (t) => `<p>${say(X.terms?.[t]?.what)}</p><p class="soft">${say(X.terms?.[t]?.example)}</p>`;
+const numberBody = (n) => `<p class="big">${esc(fmt(D.numbers[n].value, D.numbers[n].unit))}</p><p>${say(X.numbers?.[n]?.what)}</p>`;
+const patternBody = (p) => `<p>${say(X.patterns?.[p]?.idea)}</p><p><b>${esc(txt("patterns.signs"))}</b> ${say(X.patterns?.[p]?.signs)}</p><p><b>${esc(txt("patterns.why"))}</b> ${say(X.patterns?.[p]?.why)}</p>`;
 const frameDiagram = (p, opts = {}) => diagram(D.patterns[p].frame.nodes, D.patterns[p].frame.edges, { label: (_, b) => bname(b), ...opts });
-const knobBody = (k, chosen) => `<p>${esc(X.knobs?.[k]?.ask ?? "")}</p><dl class="values">${D.knobs[k].map((v) => `<div${v === chosen ? ' class="on"' : ""}><dt>${esc(X.knobs?.[k]?.[v]?.name ?? v)}</dt><dd>${esc(X.knobs?.[k]?.[v]?.when ?? "")}</dd></div>`).join("")}</dl>`;
+const knobBody = (k, chosen) => `<p>${say(X.knobs?.[k]?.ask)}</p><dl class="values">${D.knobs[k].map((v) => `<div${v === chosen ? ' class="on"' : ""}><dt>${esc(X.knobs?.[k]?.[v]?.name ?? v)}</dt><dd>${say(X.knobs?.[k]?.[v]?.when)}</dd></div>`).join("")}</dl>`;
 // The frame nodes of a problem: the same id and block as in its pattern's frame.
 const frameOf = (pid) => { const f = Object.fromEntries(D.patterns[PROB[pid].main].frame.nodes.map(([id, b]) => [id, b])); return Object.fromEntries(PROB[pid].design.nodes.filter(([id, b]) => f[id] === b).map(([id]) => [id, true])); };
 const labelIn = (pid) => (id, b) => W()[pid].design?.[id] ?? bname(b);
 
-function ownBody(pid, step, open = {}) {
+function ownBody(pid, step, open = {}, part = "") {
   const P = PROB[pid], w = W()[pid];
-  if (step === "reqs") return `<h3>${esc(txt("own.reqs"))}</h3>${listOf(P.reqs.core.map((r) => "✓ " + esc(w.reqs[r])))}<h3>${esc(txt("own.out"))}</h3>${listOf(P.reqs.out.map((r) => "✗ " + esc(w.reqs[r])))}<p>${esc(w.reqs.why)}</p>`;
-  if (step === "scale") return `<h3>${esc(txt("own.estimates"))}</h3>${listOf(P.estimates.map((e) => `${esc(w.scale[e.id])} <b>≈ ${esc(fmt(e.answer, e.unit))}</b>`))}<p>${esc(w.scale.why)}</p>`;
-  if (step === "pattern") return `<p class="chip">${esc(pname(P.main))}</p><p>${esc(w.pattern.why)}</p>`;
-  if (step === "api") return `<h3>${esc(txt("own.entities"))}</h3>${listOf(P.entities.map((e) => `<b>${esc(e.id)}</b> <code>${esc(e.fields.join(", "))}</code><br><span class="soft">${esc(w.entities[e.id])}</span>`))}<h3>${esc(txt("own.calls"))}</h3>${listOf(P.api.map((c) => `<code>${esc(c.right)}</code><br><span class="soft">${esc(w.api[c.req])}</span>`))}${w.api.rules ? `<p>${esc(w.api.rules)}</p>` : ""}`;
-  if (step === "data") return `<p><b>${esc(txt("own.store"))}:</b> ${esc(bname(P.data.store))}. <b>${esc(txt("own.key"))}:</b> <code>${esc(P.data.key)}</code></p><p>${esc(w.data.why)}</p>${w.data.key ? `<p>${esc(w.data.key)}</p>` : ""}`;
+  if (step === "reqs") return `${rule(w.reqs.rule)}<h3>${esc(txt("own.reqs"))}</h3>${listOf(P.reqs.core.map((r) => "✓ " + say(w.reqs[r])))}<h3>${esc(txt("own.out"))}</h3>${listOf(P.reqs.out.map((r) => "✗ " + say(w.reqs[r])))}<p>${say(w.reqs.why)}</p>`;
+  if (step === "scale") return `${rule(w.scale.rule)}<h3>${esc(txt("own.estimates"))}</h3>${listOf(P.estimates.map((e) => `${say(w.scale[e.id])} <b>≈ ${esc(fmt(e.answer, e.unit))}</b>`))}<p>${say(w.scale.why)}</p>`;
+  if (step === "pattern") return `${rule(w.pattern.rule)}<p class="chip">${esc(pname(P.main))}</p><p>${say(w.pattern.why)}</p>`;
+  if (step === "api") return `${rule(w.api.rule)}<h3>${esc(txt("own.entities"))}</h3>${listOf(P.entities.map((e) => `<b>${esc(e.id)}</b> <code>${esc(e.fields.join(", "))}</code><br><span class="soft">${say(w.entities[e.id])}</span>`))}<h3>${esc(txt("own.calls"))}</h3>${listOf(P.api.map((c) => `<code>${esc(c.right)}</code><br><span class="soft">${say(w.api[c.req])}</span>`))}${w.api.rules ? `<p>${say(w.api.rules)}</p>` : ""}`;
+  if (step === "data") return `${rule(w.data.rule)}<p><b>${esc(txt("own.store"))}:</b> ${esc(bname(P.data.store))}. <b>${esc(txt("own.key"))}:</b> <code>${esc(P.data.key)}</code></p><p>${say(w.data.why)}</p>${w.data.key ? `<p>${say(w.data.key)}</p>` : ""}`;
   if (step === "design") {
     const ways = Object.keys(P.design.paths), on = open.path || ways[0];
-    return `<p class="tools paths" role="group" aria-label="${esc(txt("own.paths"))}">${ways.map((p) => `<button class="btn${p === on ? " main" : ""}" data-path="${p}">${esc(p === on ? "● " : "")}${esc(w.design[p].split(":")[0])}</button>`).join("")}</p>
+    return `${rule(w.design.rule)}<p class="tools paths" role="group" aria-label="${esc(txt("own.paths"))}">${ways.map((x) => `<button class="btn${x === on ? " main" : ""}" data-path="${x}">${esc(x === on ? "● " : "")}${esc(plain(w.design[x]).split(":")[0])}</button>`).join("")}</p>
       ${diagram(P.design.nodes, P.design.edges, { label: labelIn(pid), path: P.design.paths[on], grey: knows(knownNow()["frame-" + P.main]) ? frameOf(pid) : {} })}
-      <p>${esc(w.design[on])}</p><p>${esc(w.design.why)}</p>`;
+      <p>${say(w.design[on])}</p><p>${say(w.design.why)}</p>`;
   }
-  if (step === "deep") return Object.entries(P.deep.knobs).map(([k, v]) => `<h3>${esc(X.knobs?.[k]?.name ?? k)}: ${esc(X.knobs?.[k]?.[v]?.name ?? v)} <span class="level">${esc(txt("level." + P.deep.levels[k]))}</span></h3><p>${esc(w.deep[k].why)}</p>`).join("") + `<p class="small soft">${esc(txt("level.note"))}</p>`;
-  if (step === "talk") return ["pattern", "scale-up", "trade-off", "failure"].map((k) => `<details class="qa"><summary>${esc(w.talk[k].q)}</summary><p>${esc(w.talk[k].a)}</p></details>`).join("")
-    + `<h3>${esc(txt("own.swaps"))}</h3>${Object.entries(P.swaps).map(([s, { holds }]) => `<p><b>«${esc(w.swap[s].from)}» → «${esc(w.swap[s].to)}»</b>: ${esc(txt(holds ? "own.holds" : "own.breaks"))}. ${esc(w.swap[s].why)}</p>`).join("")}`;
+  if (step === "deep") { const v = P.deep.knobs[part]; return `<span class="level">${esc(txt("level." + P.deep.levels[part]))}</span>${rule(w.deep[part].rule)}<p>${say(w.deep[part].why)}</p><p class="small soft">${esc(txt("level.note"))}</p>`; }
+  if (step === "talk" && part.startsWith("s-")) { const x = part.slice(2); return `<p class="chip">${esc(txt(P.swaps[x].holds ? "own.holds" : "own.breaks"))}</p><p>${say(w.swap[x].why)}</p>`; }
+  if (step === "talk") return `<p>${say(w.talk[part].a)}</p>`;
   return "";
+}
+// The title of a part: the step, a knob, a question, a swap.
+function partName(pid, step, part) {
+  const w = W()[pid];
+  if (step === "deep") return `${X.knobs?.[part]?.name ?? part}: ${X.knobs?.[part]?.[PROB[pid].deep.knobs[part]]?.name ?? PROB[pid].deep.knobs[part]}`;
+  if (step === "talk" && part.startsWith("s-")) return `«${plain(w.swap[part.slice(2)].from)}» → «${plain(w.swap[part.slice(2)].to)}»`;
+  if (step === "talk") return plain(w.talk[part].q);
+  return `${title(pid)}: ${sname(step)}`;
 }
 // One part of a step, folded when known.
 function part(id, pid) {
@@ -88,7 +108,7 @@ function part(id, pid) {
   if (s.kind === "p") return block(id, pname(s.name), patternBody(s.name));
   if (s.kind === "frame") return block(id, txt("frame.title", { name: pname(s.name) }), `${frameDiagram(s.name)}<p class="small soft">${esc(txt("frame.note"))}</p>`);
   if (s.kind === "knob") return block(id, X.knobs?.[s.name]?.name ?? s.name, knobBody(s.name, PROB[pid].deep.knobs[s.name]));
-  return block(id, `${title(pid)}: ${sname(s.step)}`, ownBody(pid, s.step, O));
+  return block(id, partName(pid, s.step, s.part), ownBody(pid, s.step, O, s.part));
 }
 
 /* ---------- the page of one problem ---------- */
@@ -153,8 +173,10 @@ function face(id) {
   if (s.kind === "how") return D.steps[n]?.own && n !== "design" && n !== "deep" && n !== "talk" ? { name: sname(n), ask: txt("ask.how"), back: () => `<p>${esc(txt(`step.${n}.how`))}</p>` } : null;
   if (s.kind === "p") return D.patterns[n] && { name: pname(n), ask: txt("ask.pattern"), back: () => patternBody(n) };
   if (s.kind === "frame") return D.patterns[n] && { name: txt("frame.title", { name: pname(n) }), ask: txt("ask.frame"), back: () => frameDiagram(n) };
-  if (s.kind === "knob") return D.knobs[n] && { name: X.knobs?.[n]?.name ?? n, ask: X.knobs?.[n]?.ask ?? "", back: () => knobBody(n) };
-  return { name: `${title(s.pid)}: ${sname(s.step)}`, ask: txt(`step.${s.step}.ask`), back: () => ownBody(s.pid, s.step) };
+  if (s.kind === "knob") return D.knobs[n] && { name: X.knobs?.[n]?.name ?? n, ask: plain(X.knobs?.[n]?.ask), back: () => knobBody(n) };
+  if (!partsOf(s.pid, s.step).includes(s.part)) return null;            // an old address of a step that is now cut into parts
+  const ask = s.step === "deep" ? plain(X.knobs?.[s.part]?.ask) : s.part.startsWith("s-") ? txt("ask.swap") : s.step === "talk" ? plain(W()[s.pid].talk[s.part].q) : txt(`step.${s.step}.ask`);
+  return { name: s.part ? `${title(s.pid)}: ${partName(s.pid, s.step, s.part)}` : partName(s.pid, s.step, ""), ask, back: () => ownBody(s.pid, s.step, {}, s.part) };
 }
 function home(id) {
   const s = spot(id);
@@ -175,24 +197,24 @@ function words(pid, test, title = "") {
 }
 function question(id) {
   const s = spot(id), f = face(id), seed = id + today(), q = { name: f.name, ask: f.ask, back: f.back }, n = s.name;
-  if (s.kind === "block") { const same = Object.keys(D.blocks).filter((b) => kindOf(b) === kindOf(n)); return { ...q, lead: `**${bname(n)}**`, steps: [textPick(q.ask, n, same.length > 3 ? same : Object.keys(D.blocks), (b) => X.blocks?.[b]?.when ?? b, seed)] }; }
-  if (s.kind === "term") { const same = Object.keys(D.terms).filter((t) => D.terms[t].step === D.terms[n].step); return { ...q, steps: [textPick(q.ask, n, same.length > 3 ? same : Object.keys(D.terms), (t) => X.terms?.[t]?.what ?? t, seed)] }; }
-  if (s.kind === "num") return { ...q, lead: X.numbers?.[n]?.what, steps: [sizes(D.numbers[n].value, D.numbers[n].unit, seed)] };
+  if (s.kind === "block") { const same = Object.keys(D.blocks).filter((b) => kindOf(b) === kindOf(n)); return { ...q, lead: `**${bname(n)}**`, steps: [textPick(q.ask, n, same.length > 3 ? same : Object.keys(D.blocks), (b) => plain(X.blocks?.[b]?.when ?? b), seed)] }; }
+  if (s.kind === "term") { const same = Object.keys(D.terms).filter((t) => D.terms[t].step === D.terms[n].step); return { ...q, steps: [textPick(q.ask, n, same.length > 3 ? same : Object.keys(D.terms), (t) => plain(X.terms?.[t]?.what ?? t), seed)] }; }
+  if (s.kind === "num") return { ...q, lead: plain(X.numbers?.[n]?.what), steps: [sizes(D.numbers[n].value, D.numbers[n].unit, seed)] };
   if (s.kind === "how") return { ...q, steps: [textPick(q.ask, n, ["reqs", "scale", "pattern", "api", "data"], (x) => txt(`step.${x}.how`), seed)] };
-  if (s.kind === "p") return { ...q, steps: [textPick(txt("ask.pattern"), n, Object.keys(D.patterns), (p) => X.patterns?.[p]?.idea ?? p, seed), textPick(txt("ask.signs"), n, Object.keys(D.patterns), (p) => X.patterns?.[p]?.signs ?? p, seed + "s")] };
+  if (s.kind === "p") return { ...q, steps: [textPick(txt("ask.pattern"), n, Object.keys(D.patterns), (p) => plain(X.patterns?.[p]?.idea ?? p), seed), textPick(txt("ask.signs"), n, Object.keys(D.patterns), (p) => plain(X.patterns?.[p]?.signs ?? p), seed + "s")] };
   if (s.kind === "frame") {
     const nodes = D.patterns[n].frame.nodes.filter(([, b]) => b !== "client"), [hole, right] = daily(nodes);
     return { ...q, figure: (Q) => frameDiagram(n, { holes: { [hole]: Q.over || Q.step > 0 ? bname(right) : true }, now: hole }), steps: [namePick(txt("ask.frame"), right, Object.keys(D.blocks), bname, seed)] };
   }
-  if (s.kind === "knob") { const v = daily(D.knobs[n]); return { ...q, lead: X.knobs?.[n]?.[v]?.when, steps: [namePick(X.knobs?.[n]?.ask ?? n, v, D.knobs[n], (x) => X.knobs?.[n]?.[x]?.name ?? x, seed)] }; }
-  return { ...q, ...ownQuestion(s.pid, s.step, seed) };
+  if (s.kind === "knob") { const v = daily(D.knobs[n]); return { ...q, lead: plain(X.knobs?.[n]?.[v]?.when), steps: [namePick(plain(X.knobs?.[n]?.ask ?? n), v, D.knobs[n], (x) => X.knobs?.[n]?.[x]?.name ?? x, seed)] }; }
+  return { ...q, ...ownQuestion(s.pid, s.step, seed, s.part) };
 }
-function ownQuestion(pid, step, seed) {
+function ownQuestion(pid, step, seed, part = "") {
   const P = PROB[pid], w = W()[pid], text = w.text;
-  if (step === "reqs") { const out = daily(P.reqs.out); return { text, steps: [...words(pid, (k) => k === "req"), textPick(txt("ask.reqs"), out, [...P.reqs.core, out], (r) => w.reqs[r], seed)] }; }
-  if (step === "scale") { const e = daily(P.estimates); return { text, steps: [...words(pid, (k) => k === "scale"), { ...sizes(e.answer, e.unit, seed), title: w.scale[e.id] }] }; }
+  if (step === "reqs") { const out = daily(P.reqs.out); return { text, steps: [...words(pid, (k) => k === "req"), textPick(txt("ask.reqs"), out, [...P.reqs.core, out], (r) => plain(w.reqs[r]), seed)] }; }
+  if (step === "scale") { const e = daily(P.estimates); return { text, steps: [...words(pid, (k) => k === "scale"), { ...sizes(e.answer, e.unit, seed), title: plain(w.scale[e.id]) }] }; }
   if (step === "pattern") return { text, steps: [...words(pid, (k) => k === "p"), namePick(txt("ask.pick"), P.main, Object.keys(D.patterns), pname, seed)] };
-  if (step === "api") return { steps: P.api.map((c) => ({ kind: "pick", title: w.reqs[c.req], right: c.right, why: w.api[c.req], options: mixUp([c.right, ...c.wrong], seed + c.req).map((v) => ({ v, code: v, label: v })) })) };
+  if (step === "api") return { steps: P.api.map((c) => ({ kind: "pick", title: plain(w.reqs[c.req]), right: c.right, why: plain(w.api[c.req]), options: mixUp([c.right, ...c.wrong], seed + c.req).map((v) => ({ v, code: v, label: v })) })) };
   if (step === "data") {
     const fields = [...new Set(P.entities.flatMap((e) => e.fields))];
     return { steps: [namePick(txt("ask.store"), P.data.store, P.data.stores, bname, seed), { ...namePick(txt("ask.key"), P.data.key, fields, (x) => x, seed + "k"), options: amongFour(P.data.key, fields.filter((x) => x !== P.data.key), seed + "k").map((v) => ({ v, code: v, label: v })) }] };
@@ -202,12 +224,12 @@ function ownQuestion(pid, step, seed) {
     const gaps = own.map(([id, b]) => ({ ...namePick(txt("ask.hole"), b, Object.keys(D.blocks), bname, seed + id), gap: id }));
     const route = P.design.paths[way].map((id) => label(id, P.design.nodes.find((n) => n[0] === id)[1])), rest = P.design.nodes.map(([id, b]) => label(id, b)).filter((x) => !route.includes(x));
     return { figure: (Q) => { const holes = {}; gaps.forEach((g, i) => { holes[g.gap] = Q.over || i < Q.step ? label(g.gap, g.right) : true; }); return diagram(P.design.nodes, P.design.edges, { label, holes, now: gaps[Q.step]?.gap }); },
-      steps: [...gaps, { kind: "order", title: `${txt("ask.path")}: ${w.design[way].split(":")[0]}`, right: route, options: mixUp([...route, ...mixUp(rest, seed).slice(0, 2)], seed) }] };
+      steps: [...gaps, { kind: "order", title: `${txt("ask.path")}: ${plain(w.design[way]).split(":")[0]}`, right: route, options: mixUp([...route, ...mixUp(rest, seed).slice(0, 2)], seed) }] };
   }
-  if (step === "deep") return { text, steps: Object.entries(P.deep.knobs).flatMap(([kn, v]) => [...words(pid, (k) => k === "k-" + kn, X.knobs?.[kn]?.name), { ...namePick(X.knobs?.[kn]?.ask ?? kn, v, D.knobs[kn], (x) => X.knobs?.[kn]?.[x]?.name ?? x, seed + kn), why: w.deep[kn].why }]) };
-  const kind = daily(["pattern", "scale-up", "trade-off", "failure"]), others = D.path.filter((x) => x !== pid && W()[x].talk?.[kind]);
-  return { lead: w.talk[kind].q, steps: [textPick(txt("ask.talk"), pid, [pid, ...others], (x) => W()[x].talk[kind].a, seed),
-    ...Object.entries(P.swaps).map(([sw, { holds }]) => ({ kind: "pick", title: `«${w.swap[sw].from}» → «${w.swap[sw].to}». ${txt("ask.swap")}`, right: holds, why: w.swap[sw].why, options: [true, false].map((v) => ({ v, label: txt(v ? "own.holds" : "own.breaks") })) }))] };
+  if (step === "deep") { const v = P.deep.knobs[part]; return { text, steps: [...words(pid, (k) => k === "k-" + part, X.knobs?.[part]?.name), { ...namePick(plain(X.knobs?.[part]?.ask ?? part), v, D.knobs[part], (x) => X.knobs?.[part]?.[x]?.name ?? x, seed + part), why: plain(w.deep[part].why) }] }; }
+  if (part.startsWith("s-")) { const x = part.slice(2); return { text, steps: [...words(pid, (k) => k === part), { kind: "pick", title: `«${plain(w.swap[x].from)}» → «${plain(w.swap[x].to)}». ${txt("ask.swap")}`, right: P.swaps[x].holds, why: plain(w.swap[x].why), options: [true, false].map((v) => ({ v, label: txt(v ? "own.holds" : "own.breaks") })) }] }; }
+  const others = D.path.filter((x) => x !== pid && W()[x].talk?.[part]);
+  return { lead: plain(w.talk[part].q), steps: [textPick(txt("ask.talk"), pid, [pid, ...others], (x) => plain(W()[x].talk[part].a), seed)] };
 }
 
 /* ---------- routing: every view has an address ---------- */
@@ -215,10 +237,11 @@ const VIEWS = { learn: drawLearn, one: drawOne, check: drawCheck, blocks: drawBl
 const PAGES = { block: "blocks", term: "terms", num: "numbers", p: "patterns" };
 let shown = "";
 function route() {
-  const id = decodeURIComponent(location.hash.slice(1)) || "learn", s = spot(id);
+  const id = decodeURIComponent(location.hash.slice(1)) || "learn", s = spot(id), at = id.match(new RegExp(`^(.+?)-(${STEPS.join("|")})$`));
   let view = VIEWS[id] ? id : "learn", focus = "";
   if (id.startsWith("sync-")) { offerCode(readCode(id.slice(5))); view = "learn"; }
   else if (PROB[id]) { Object.assign(O, { pid: id, step: openStep(id) ?? STEPS[0] }); view = "one"; }
+  else if (at && PROB[at[1]]) { if (O.pid !== at[1] || O.step !== at[2]) O.path = ""; Object.assign(O, { pid: at[1], step: at[2] }); view = "one"; }   // a step with no part of its own: blocks, terms
   else if (s?.kind === "own") { if (O.pid !== s.pid || O.step !== s.step) O.path = ""; Object.assign(O, { pid: s.pid, step: s.step }); view = "one"; }
   else if (s && PAGES[s.kind]) { view = PAGES[s.kind]; focus = "b-" + id; }
   else if (s) { location.replace("#" + home(id)); return; }
@@ -232,4 +255,13 @@ function route() {
   document.title = view === "one" ? `${title(O.pid)}: ${sname(O.step)} | System Design` : txt("page.title");
 }
 addEventListener("hashchange", route);
+
+/* ---------- a link in a text opens its card over the page, so the reader stays on the step ---------- */
+const pop = document.body.appendChild(document.createElement("dialog"));
+pop.className = "pop";
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a.ref"), f = a && face(a.dataset.ref);
+  if (a && f) { e.preventDefault(); pop.innerHTML = `<form method="dialog"><button class="btn flat close" aria-label="${esc(txt("ref.close"))}">✕</button></form><h3>${esc(f.name)}</h3>${f.back()}<p class="keeps">${keepButton(a.dataset.ref)}<a href="#${a.dataset.ref}">${esc(txt("ref.page"))}</a></p>`; pop.showModal(); return; }
+  if (e.target === pop || e.target.closest(".pop a[href], .pop [data-keep]")) pop.close();
+});
 route();

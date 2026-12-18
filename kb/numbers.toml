@@ -1,6 +1,6 @@
 # Numbers to know by heart, rounded the way an interview rounds them. Words (name, what): lang/*/numbers.toml.
 # value in unit; the wrong options of a check are value × each of `wrong` (default: 0.01, 0.1, 10, 100, three of them).
-# Units: s, ms, us, ns, rps (requests a second), B, KB, MB, GB.
+# Units: s, ms, us, ns, rps (requests a second), B, KB, MB, GB, TB, MBps and GBps (bytes a second), conn (open connections).
 seconds-day = { value = 100000, unit = "s" }      # 86,400, rounded to 10⁵
 memory-read = { value = 100, unit = "ns" }
 ssd-read = { value = 100, unit = "us" }
@@ -13,3 +13,18 @@ sql-rps = { value = 10000, unit = "rps" }         # simple reads on one node
 id-size = { value = 8, unit = "B" }
 row-size = { value = 1, unit = "KB" }             # a short text row with its fields
 photo-size = { value = 2, unit = "MB" }
+nic-bandwidth = { value = 1, unit = "GBps" }      # a 10 Gbit/s network card, 8 bits to a byte plus overhead
+memory-scan = { value = 10, unit = "GBps" }       # reading RAM in order: 1 MB in about 0.1 ms
+ssd-scan = { value = 1, unit = "GBps" }           # NVMe reads 2 to 7 GB/s, SATA 0.5; 1 GB/s to count with
+hdd-scan = { value = 100, unit = "MBps" }         # one spinning disk read or written in order, 100 to 250 MB/s
+kafka-partition = { value = 10, unit = "MBps" }   # a safe planning rate for one partition; a broker holds many
+wide-writes = { value = 10000, unit = "rps" }     # small rows on one Cassandra-like node; tens of thousands on good hardware
+ws-connections = { value = 100000, unit = "conn" } # mostly idle WebSockets on one tuned server; a million takes effort
+message-size = { value = 100, unit = "B" }        # the text of a chat line or a short post, without its fields
+video-minute = { value = 50, unit = "MB" }        # 1080p at 5 to 8 Mbit/s is 40 to 60 MB a minute
+seconds-month = { value = 2500000, unit = "s" }   # 30 × 86,400 = 2.6 million, rounded to 2.5 × 10⁶
+tls-handshake = { value = 100, unit = "ms" }      # TCP + TLS 1.3 = 2 round trips to a user 50 ms away
+page-budget = { value = 200, unit = "ms" }        # p99 of a page that users still call fast
+region-lag = { value = 1, unit = "s" }            # async copy to another region: 100 ms of distance plus batching
+server-ram = { value = 100, unit = "GB" }         # common boxes have 64 to 512 GB
+server-disk = { value = 10, unit = "TB" }         # a few 2 to 4 TB SSDs in one box

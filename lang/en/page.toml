@@ -130,8 +130,12 @@ KB = "KB"
 MB = "MB"
 GB = "GB"
 TB = "TB"
+MBps = "MB/s"
+GBps = "GB/s"
+conn = "connections"
 
 [own]
+rule = "How to tell:"
 reqs = "In scope"
 out = "Out of scope"
 entities = "Entities"
@@ -165,3 +169,7 @@ hole = "Which block goes in the gap?"
 path = "Put the way of a request in order"
 talk = "Which answer is about this problem?"
 swap = "Does the design hold?"
+
+[ref]
+page = "Open its page"
+close = "Close"

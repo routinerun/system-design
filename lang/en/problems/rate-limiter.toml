@@ -10,29 +10,33 @@ usage = "Show each key its number of calls per day"
 ddos = "Stop floods of traffic at the network level"
 billing = "Turn usage into invoices"
 rules-ui = "A screen to edit limits by hand"
-why = "The limiter has to say yes or no on every call, say when to come back, and count what each key used. Floods at the network level belong to the CDN or the firewall, and invoices and screens sit on top of the counts, so leave them."
+why = "The limiter has to *say yes or no* on every call, *say when to come back*, and count what each key used. Floods at the network level belong to the [CDN](block-cdn) or the firewall, and invoices and screens sit on top of the counts, so leave them [out of scope](term-out-of-scope)."
+rule = "Keep what the task asks on every call and every number it wants out. Leave what another system already does, and what only reads our results."
 
 [scale]
 rate = "4 billion calls a day. How many checks a second?"
 memory = "1 million keys, about 100 bytes of counter each. How much memory?"
 delay = "A check is one round trip to a counter store in the same data center. How long does it add?"
-why = "4,000,000,000 / 10⁵ seconds = 40,000 checks a second, maybe 80,000 at the peak. One Redis node does about 100,000 operations a second, so one node with a replica carries it. 10⁶ keys × 100 B = 100 MB: all counters fit in memory many times over. A round trip inside a data center is about 0.5 ms, within the millisecond we may add."
+why = "4,000,000,000 / [10⁵ seconds](num-seconds-day) = *40,000 checks a second*, maybe 80,000 at the [peak](term-peak). One Redis node does about [100,000 operations a second](num-redis-rps), so *one node with a replica* carries it. 10⁶ keys × 100 B = *100 MB*: all counters fit in memory many times over. A [round trip](num-dc-round-trip) inside a data center is about 0.5 ms, within the millisecond we may add."
+rule = "Count the checks a second and the bytes per key, and set them against what one node does. The time of one round trip tells if the check may sit on every call."
 
 [pattern]
-why = "Calls arrive as an endless flow of events, and every answer is a count per key over a moving window of time. The fast count runs inline on every call; the slow count, calls per day, reads the same events later from a log."
+why = "Calls arrive as *an endless flow of events*, and every answer is *a count per key over a moving window* of time. The fast count runs inline on every call; the slow count, calls per day, reads the same events later from a [log](block-log)."
+rule = "Is the answer a count of events per key over a window of time, and do the events never stop? Yes: it is [counting a stream](p-stream)."
 
 [entities]
 bucket = "One key's tokens left and the time they were last topped up"
 plan = "How many calls a minute a plan allows, and how big a burst"
 
 [api]
-retry = "429 Too Many Requests is the status made for this, and Retry-After says in how many seconds to come back. A good client waits that long instead of hammering."
-usage = "GET, because it only reads. The key comes from the caller's credentials, not from the query: otherwise anyone could read anyone's usage."
-rules = "A status code says what happened: 503 means our server is broken, 403 means you are not allowed at all, 200 means fine. The key is in the credentials, not in the query. GET reads, and no verbs in the path."
+retry = "*429 Too Many Requests* is the status made for this, and Retry-After says in how many seconds to come back. A good client waits that long instead of hammering."
+usage = "GET, because it only reads. The key comes from *the caller's credentials*, not from the query: otherwise anyone could read anyone's usage."
+rules = "A status code says what happened: 503 means *our server is broken*, 403 means you are not allowed at all, 200 means fine. The key is in the credentials, not in the query. GET reads, and no verbs in the path."
 
 [data]
-why = "A check reads and writes one small record by key, 40,000 times a second, and the record may be lost without harm: it refills in a minute. That is an in-memory store with atomic scripts, like Redis. The daily counts go to a column store built for sums."
-key = "Key by the API key: every call carries it, so the check goes straight to the node that owns it."
+why = "A check reads and writes *one small record by key*, 40,000 times a second, and the record *may be lost without harm*: it refills in a minute. That is an in-memory store with atomic scripts, like Redis ([cache](block-cache)). The daily counts go to a [column store](block-olap) built for sums."
+rule = "Ask how often a record is touched and what its loss costs. Tens of thousands a second, and lost data comes back by itself: memory. Sums over many rows: a column store."
+key = "[Key](term-partition-key) by the API key: *every call carries it*, so the check goes straight to the node that owns it."
 
 [design]
 app = "API gateway"
@@ -44,27 +48,30 @@ proc = "Calls per key per day"
 usage = "Daily usage"
 check = "A call: the gateway asks the limiter, the limiter takes a token from the key's bucket in Redis, and only then is the call passed on. With no token it answers 429 at once."
 count = "After the answer the gateway writes the call to the log; a stream job sums calls per key per day into the usage store."
-why = "The gateways keep nothing in memory and share one place for buckets, so any gateway can take any call. The daily count stays off the hot path: if the log is slow, calls still pass."
+why = "The gateways *keep nothing in memory* ([stateless](term-stateless)) and share one place for buckets, so any gateway can take any call. The daily count *stays off the hot path*: if the [log](block-log) is slow, calls still pass."
+rule = "Start from the frame of the pattern. Put on the path of a call only what must answer before the call goes on; everything that may come later reads a log."
 
 [deep.limit]
-why = "A bucket holds 20 tokens and gains one every 0.6 seconds, 100 a minute. A call takes a token; an empty bucket means 429. It allows the burst of 20 the words ask for, and keeps only two numbers per key."
+why = "A bucket holds 20 tokens and gains one every 0.6 seconds, *100 a minute*. A call takes a token; an empty bucket means 429. It allows *the burst of 20* the words ask for, and keeps only two numbers per key."
+rule = "Short bursts allowed, but the average under the limit: token bucket. No burst in any 60 seconds: sliding window. Simplest, and a double burst at the edge of a minute is fine: fixed window."
 [deep.consistency]
-why = "Every gateway counts in the same place: a key's bucket lives on one Redis node, and a Lua script refills and takes a token in one step. Without that, two gateways could both read one token left and both let a call through. Counting on each gateway alone is faster, but 50 gateways could let through 50 times the limit."
+why = "Every gateway counts *in the same place*: a key's bucket lives on one Redis node, and a Lua script refills and takes a token *in one step*. Without that, two gateways could both read one token left and both let a call through. Counting on each gateway alone is faster, but 50 gateways could let through *50 times the limit*."
+rule = "Does a count that is too high cost money or break a promise of the task? Yes: [one place counts](term-strong-consistency), in one atomic step. A rough limit is enough: each server counts alone."
 
 [swap.scope]
 from = "the same for every endpoint"
 to = "different for each endpoint"
-why = "It holds. The bucket key becomes the API key plus the endpoint, and the plan lists a limit for each endpoint. Memory grows by the number of endpoints a key uses, a few hundred MB at most."
+why = "It holds. The bucket key becomes the API key plus the endpoint, and the plan lists a limit for each endpoint. Memory grows by the number of endpoints a key uses, *a few hundred MB at most*."
 
 [talk.pattern]
 q = "Why is a rate limiter a stream problem?"
-a = "Calls come as a flow of events that never ends, and the answer is a count per key over a window of time. The check counts inline on every call; slower counts, like calls per day, read the same events from a log."
+a = "Calls come as *a flow of events that never ends*, and the answer is a count per key over a window of time. The check counts inline on every call; slower counts, like calls per day, read the same events from a [log](block-log)."
 [talk.scale-up]
 q = "Calls grow ten times, to 400,000 a second. What gives first?"
-a = "The single Redis node, at about 100,000 operations a second. Split the buckets across several nodes by a hash of the key: one key still lives on one node, so a check stays one round trip. Gateways keep nothing, so add more of them."
+a = "*The single Redis node*, at about [100,000 operations a second](num-redis-rps). Split the buckets across several nodes by *a hash of the key*: one key still lives on one node, so a check stays one round trip. Gateways keep nothing, so add more of them."
 [talk.trade-off]
 q = "Token bucket or sliding window?"
-a = "A token bucket allows a burst up to its size and then a steady rate, with two numbers per key. A sliding window holds the count near the limit in any 60 seconds and allows no burst, but needs two counters and a weighted guess, or a full log of timestamps to be exact."
+a = "A token bucket allows *a burst up to its size* and then a steady rate, with two numbers per key. A sliding window holds the count near the limit in any 60 seconds and *allows no burst*, but needs two counters and a weighted guess, or a full log of timestamps to be exact."
 [talk.failure]
 q = "Redis goes down. Do calls pass or fail?"
-a = "For an ordinary API, fail open: let calls through with a rough limit counted in each gateway's memory, so a broken limiter does not break the API. For a sign-in form, fail closed: refusing calls is cheaper than letting a password guesser in."
+a = "For an ordinary API, *fail open*: let calls through with a rough limit counted in each gateway's memory, so a broken limiter does not break the API. For a sign-in form, *fail closed*: refusing calls is cheaper than letting a password guesser in."

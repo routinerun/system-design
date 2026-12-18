@@ -10,16 +10,19 @@ share = "Share a folder with other users"
 editing = "Edit a document in the browser"
 search = "Search inside the files"
 history = "Restore an old version of a file"
-why = "Keep, sync, share: that is the product. Editing in the browser, search and history each add a system of their own, so say them out loud and leave them."
+why = "*Keep, sync, share*: that is the product. Editing in the browser, search and history each add a system of their own, so say them out loud and leave them [out of scope](term-out-of-scope)."
+rule = "Keep what the task names as something the user does with a file. Leave what brings a system of its own, like an editor or a search index, when the core works without it."
 
 [scale]
 commits = "20 million people a day change 10 files each. How many changes a second?"
 bytes = "Each changed file is 1 MB on average. How many bytes come in a day?"
 upload = "A 20 GB file over a 100 Mbit/s line. How long does the upload take?"
-why = "20,000,000 × 10 / 10⁵ seconds = 2,000 changes a second, each a small row in SQL. Bytes: 2·10⁸ × 1 MB = 200 TB a day, far too much to pass through our servers, so clients write to blob storage directly. 20 GB is 160 Gbit; at 0.1 Gbit/s that is 1,600 seconds, almost half an hour: a break in that time is likely, so an upload must go on from where it stopped."
+why = "20,000,000 × 10 / [10⁵ seconds](num-seconds-day) = *2,000 changes a second*, each a small row in SQL. Bytes: 2·10⁸ × 1 MB = *200 TB a day*, far too much to pass through our servers, so clients write to [blob storage](block-blob) directly. 20 GB is 160 Gbit; at 0.1 Gbit/s that is 1,600 seconds, almost half an hour: a break in that time is likely, so an upload must *go on from where it stopped*."
+rule = "Count the facts and the bytes apart: changes a second for the database, bytes a day for storage. Then time one big upload: if it takes minutes, it will break."
 
 [pattern]
-why = "The bytes are 200 TB a day, written whole and read whole: that is blob storage, cheap and durable. The facts about them, names, versions, who sees what, are small and need transactions: that is SQL. The client talks to the service about facts and to blob storage about bytes."
+why = "The bytes are 200 TB a day, *written whole and read whole*: that is [blob storage](block-blob), cheap and [durable](term-durability). The facts about them, names, versions, who sees what, are *small and need transactions*: that is [SQL](block-sql). The client talks to the service about facts and to blob storage about bytes."
+rule = "Is an item megabytes or more, while what is known about it fits in a row? Yes: [big files](p-files), bytes in blob storage and facts in a database. Small items read again and again: [many reads](p-reads)."
 
 [entities]
 file = "A path in a space, its current version and the list of hashes of its chunks"
@@ -28,14 +31,15 @@ change = "One line of a space's change log: which file got which version, under 
 share = "Who may see a space, a home folder or a shared one, and with what rights"
 
 [api]
-upload = "POST, because it starts a new upload. The client sends the hashes of its chunks and the version it started from; the answer holds presigned URLs only for chunks the server lacks. The owner comes from the token."
-sync = "GET, because a device only reads the changes after its cursor. The cursor makes it cheap to ask again: a device that was offline a week asks from where it stopped."
-share = "POST, because it makes a new share. Who shares is taken from the token; the body names whom and with what rights."
-rules = "GET reads and changes nothing. The user is in the token, not in the request. A status code says what happened. The path names things, not actions."
+upload = "POST, because it starts a new upload. The client sends the hashes of its chunks and the version it started from; the answer holds [presigned URLs](term-presigned-url) *only for chunks the server lacks*. The owner comes from the token."
+sync = "GET, because a device only reads the changes after its cursor. The cursor makes it cheap to ask again: a device that was offline a week asks *from where it stopped*."
+share = "POST, because it makes a new share. Who shares is taken *from the token*; the body names whom and with what rights."
+rules = "GET reads and changes nothing. The user is *in the token*, not in the request. A status code says what happened. The path names things, not actions."
 
 [data]
-why = "A new version, its chunks and a line in the change log must be written together or not at all, and the version check must be exact: that is SQL with transactions. The bytes themselves are in blob storage; SQL keeps only their hashes."
-key = "Split by the space: a home folder or a shared folder with its files and its change log sits on one shard, so a sync is one range read. Split by the file, one folder's changes would be spread over all shards."
+why = "A new version, its chunks and a line in the change log must be written *together or not at all*, and the version check must be exact: that is [SQL](block-sql) with transactions. The bytes themselves are in [blob storage](block-blob); SQL keeps *only their hashes*."
+rule = "Ask what must change together. Several rows at once with an exact check: SQL with transactions. Big bytes written whole: blob storage, with only a pointer kept in the database."
+key = "[Split](term-partition-key) by the space: a home folder or a shared folder with its files and its change log sits on one [shard](block-shard), so a sync is *one range read*. Split by the file, one folder's changes would be *spread over all shards*."
 
 [design]
 app = "Metadata service"
@@ -45,33 +49,37 @@ bus = "Change events"
 notify = "Sync gateway"
 upload = "An upload: the client sends the chunk hashes, the service checks which chunks are new and returns presigned URLs, the client puts the chunks into blob storage itself, then the service writes the new version in one transaction."
 sync = "A sync: after a version is written the service publishes a short note, the gateway passes it to the user's online devices, and each reads the change log from its cursor and downloads the chunks it lacks."
-why = "No byte of a file passes through our servers: they hand out presigned URLs and keep the facts. Devices hold a connection to the gateway only to hear that something changed; the change log in SQL stays the truth."
+why = "*No byte of a file passes through our servers*: they hand out [presigned URLs](term-presigned-url) and keep the facts. Devices hold a connection to the [gateway](block-ws) only to hear that something changed; *the change log in SQL stays the truth*."
+rule = "Start from the frame of the pattern. Add a box only for a requirement the frame does not answer: here, the other devices must hear about a change within seconds."
 
 [deep.upload]
-why = "Cut the file into chunks of 4 MB named by their hash. The client asks which chunks the server lacks, gets a presigned URL for each and sends them straight to blob storage, several at once. After a break it asks again and sends only what is missing: a 20 GB file is 5,000 chunks, and a break costs one of them."
+why = "Cut the file into *chunks of 4 MB* named by their hash. The client asks which chunks the server lacks, gets a [presigned URL](term-presigned-url) for each and sends them straight to [blob storage](block-blob), several at once. After a break it asks again and sends only what is missing: a 20 GB file is 5,000 chunks, and *a break costs one of them*."
+rule = "How long does one upload take? Seconds: one presigned URL. Minutes, over a line that breaks: chunks, so a break costs one chunk and not the whole file."
 [deep.consistency]
-why = "A new version is written only if the file is still at the version the device started from: one conditional write in SQL. If another device got there first, the write fails, and the client saves its copy beside the file as a conflicted copy instead of overwriting. Other devices may hear about it seconds later; the check itself must be strong."
+why = "A new version is written *only if the file is still at the version* the device started from: one conditional write in SQL. If another device got there first, the write fails, and the client saves its copy beside the file as *a conflicted copy* instead of overwriting. Other devices may hear about it seconds later; the check itself must be [strong](term-strong-consistency)."
+rule = "Can two writers lose each other's work? Yes: strong, a write that checks the version it started from. No, a late read only shows a change later: eventual is enough."
 [deep.dedup]
-why = "The SHA-256 of a chunk is its name. Before an upload the service looks the hashes up in the chunk table and asks only for chunks it has never seen. It must be an exact set, not a Bloom filter: a false 'we have it' would lose a user's data. A chunk counts the files that point to it and is deleted only at zero."
+why = "The SHA-256 of a chunk is its name. Before an upload the service looks the hashes up in the chunk table and asks only for chunks it has never seen. It must be *an exact set*, not a [Bloom filter](block-bloom): a false 'we have it' would *lose a user's data*. A chunk counts the files that point to it and is deleted only at zero."
+rule = "What does a false 'already have it' cost? Lost data: an exact set. A skipped item that does no harm, among billions: a Bloom filter."
 
 [swap.live]
 from = "a few colleagues who edit its files now and then"
 to = "ten people typing in the same document at once"
-why = "It breaks. Whole versions and a conflicted copy work when edits are minutes apart. Ten people typing need every keystroke sent over a live connection and merged on the server with operational transforms or CRDTs: a different engine on top of the same storage."
+why = "It breaks. Whole versions and a conflicted copy work when *edits are minutes apart*. Ten people typing need every keystroke sent over a [live connection](block-ws) and merged on the server with operational transforms or CRDTs: *a different engine* on top of the same storage."
 [swap.big]
 from = "tens of GB"
 to = "up to 1 TB"
-why = "It holds. 1 TB is 250,000 chunks of 4 MB: the list of hashes grows, so send it in pages and keep the upload open for days. Blob storage and the rest do not change."
+why = "It holds. 1 TB is 250,000 chunks of 4 MB: the list of hashes grows, so *send it in pages* and keep the upload open for days. Blob storage and the rest do not change."
 
 [talk.pattern]
 q = "Why keep the facts and the bytes apart?"
-a = "The bytes are 200 TB a day, written and read whole: blob storage is cheap and durable for that. The facts are small but need transactions and queries: a version check, a change log. Kept together, both get worse."
+a = "The bytes are 200 TB a day, written and read whole: [blob storage](block-blob) is *cheap and durable* for that. The facts are small but need transactions and queries: a version check, a change log. Kept together, *both get worse*."
 [talk.scale-up]
 q = "Users grow ten times. What gives first?"
-a = "The metadata database: 20,000 changes a second, and every device asking for its changes. Split it by space so a tree and its log stay on one shard, and tell devices about changes instead of letting them poll. Blob storage grows on its own."
+a = "*The metadata database*: 20,000 changes a second, and every device asking for its changes. [Split it](block-shard) by space so a tree and its log stay on one shard, and *tell devices about changes* instead of letting them poll. Blob storage grows on its own."
 [talk.trade-off]
 q = "Should devices poll for changes or hold a connection?"
-a = "40 million devices polling every 30 seconds is over a million requests a second, nearly all empty. A held connection carries only a short 'something changed', then the device reads the log from its cursor. Connections cost gateway memory, far less than the empty polls."
+a = "40 million devices polling every 30 seconds is *over a million requests a second*, nearly all empty. A held connection carries only a short 'something changed', then the device reads the log from its cursor. Connections cost gateway memory, *far less than the empty polls*."
 [talk.failure]
 q = "The sync gateway goes down. What is lost?"
-a = "Nothing. Devices miss the notes, but the change log in SQL is the truth: on reconnect, or on a slow poll every few minutes as a fallback, each device reads from its cursor and catches up."
+a = "*Nothing*. Devices miss the notes, but *the change log in SQL is the truth*: on reconnect, or on a slow poll every few minutes as a fallback, each device reads from its cursor and catches up."

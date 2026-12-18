@@ -9,16 +9,19 @@ minutes = "Show an advertiser the clicks of an ad per minute over a time range"
 bill = "Give billing counts that are exact: no click lost, none counted twice"
 fraud = "Catch bots and fake clicks"
 serving = "Choose which ad to show and run the auction"
-why = "Record, show, bill: that is the product. Fraud filters and the ad auction are large systems of their own; name them and leave them out."
+why = "*Record, show, bill*: that is the product. Fraud filters and the ad auction are large systems of their own; name them and leave them [out of scope](term-out-of-scope)."
+rule = "Keep what the task says the system must do or promise. A part that would need its own team and its own design: name it and leave it out."
 
 [scale]
 clicks = "10 billion clicks a day. How many clicks a second?"
 raw = "A click is about 100 bytes. How much raw data comes in a day?"
 replay = "The log keeps raw clicks 7 days for replays. How much is that, before replicas?"
-why = "10,000,000,000 / 10⁵ seconds = 100,000 clicks a second, two or three times more at the evening peak. At 10,000 small requests a server, that is 10 click servers on average and 30 at the peak. 10¹⁰ × 100 B = 1 TB of raw clicks a day. 7 days in the log are 7 TB, 21 TB with three replicas."
+why = "10,000,000,000 / [10⁵ seconds](num-seconds-day) = *100,000 clicks a second*, two or three times more at the evening [peak](term-peak). At [10,000 small requests a server](num-server-rps), that is 10 click servers on average and 30 at the peak. 10¹⁰ × 100 B = *1 TB* of raw clicks a day. 7 days in the [log](block-log) are *7 TB*, 21 TB with three replicas."
+rule = "Count events a second and bytes a day: the first sizes the servers and the log, the second says how long the log can keep them."
 
 [pattern]
-why = "Clicks never stop, and one click matters only as part of a sum. So the answer is a log that keeps every click and a stream processor that keeps running counts per ad per minute, not a database row per click counted at read time."
+why = "Clicks *never stop*, and one click matters *only as part of a sum*. So the answer is a [log](block-log) that keeps every click and a [stream processor](block-stream) that keeps running counts per ad per minute, not a database row per click counted at read time."
+rule = "Is the input an endless flow, and does the reader want sums over time, not single events? Yes: it is [a stream](p-stream), counted as it comes. Single items read back: store rows."
 
 [entities]
 click = "One click: the impression it came from, the ad, and when it happened"
@@ -26,13 +29,14 @@ ad = "An ad and the advertiser who pays for it"
 ad_minute = "How many clicks one ad got in one minute: what the dashboard and the bill read"
 
 [api]
-click = "POST, because a click is a new fact. 202 Accepted: the click is safe in the log, but not counted yet. Who clicked and when come from the signed impression id the ad was shown with, never from fields the phone fills in."
-minutes = "A read is a GET with the range in the query. The advertiser comes from the token, and the service checks that the ad is theirs."
-rules = "GET reads and changes nothing. The user is in the token, not in the body or the query. A status code says what happened. The path names a thing, not a verb."
+click = "POST, because a click is a new fact. 202 Accepted: the click is safe in the log, but *not counted yet*. Who clicked and when come from *the signed impression id* the ad was shown with, never from fields the phone fills in."
+minutes = "A read is a GET with the range in the query. The advertiser comes from the token, and the service checks that *the ad is theirs*."
+rules = "GET reads and *changes nothing*. The user is in the token, not in the body or the query. A status code says what happened. The path names a thing, not a verb."
 
 [data]
-why = "The dashboard reads counts of one ad over a range of minutes and sums them by hour or day. That is a column store for counting (OLAP): it scans one column of billions of rows fast and squeezes repeated values well. Raw clicks go to cheap files in blob storage for the nightly recount."
-key = "Partition by ad id and sort by minute inside it: every query names an ad and a range of time, so it reads one place in order."
+why = "The dashboard reads counts of one ad over *a range of minutes* and sums them by hour or day. That is a [column store for counting (OLAP)](block-olap): it scans one column of billions of rows fast and squeezes repeated values well. Raw clicks go to cheap files in [blob storage](block-blob) for the *nightly recount*."
+rule = "Ask how the data is read. One key: key-value. Sums over a range of many rows: a column store. Large files read whole: blob storage."
+key = "[Partition](term-partition-key) by ad id and *sort by minute* inside it: every query names an ad and a range of time, so it reads one place in order."
 
 [design]
 app = "Click service"
@@ -44,33 +48,37 @@ batch = "Nightly recount"
 click = "A click: the service checks the impression id and appends the click to the log. The counter adds it to its ad and minute and writes the minute's total."
 view = "A dashboard: the API reads the minute counts of one ad for the range."
 recount = "Every night: the log is copied to files, a batch job counts the whole day again and overwrites the minutes that differ. Its numbers go into the bill."
-why = "The click service only checks a click and appends it, so it answers in milliseconds and any copy takes any click. The log keeps 7 days of clicks: the counter can replay them after a crash, and the archive turns them into files for the recount."
+why = "The click service only *checks a click and appends it*, so it answers in milliseconds and any copy takes any click. The [log](block-log) keeps *7 days of clicks*: the counter can replay them after a crash, and the archive turns them into files for the recount."
+rule = "Start from the frame of the pattern. Add a box only for a promise the frame does not keep: here, an exact bill gets a second count from the raw files."
 
 [deep.count]
-why = "The counts turn into money, so an estimate is not enough: a sketch off by 1% on a million-dollar campaign puts $10,000 wrong into the bill. Exact counting is cheap here anyway: one number per ad per minute in the counter's memory."
+why = "The counts turn into money, so *an estimate is not enough*: a [sketch](block-sketch) off by 1% on a million-dollar campaign puts *$10,000 wrong* into the bill. Exact counting is cheap here anyway: one number per ad per minute in the counter's memory."
+rule = "Does the number turn into money or a promise? Yes: count exactly. It only shows a trend, and the exact set is too big: a sketch."
 [deep.delivery]
-why = "Reading the log at least once is easy; the hard part is not to count a click twice. The counter saves its state and its log offsets in one checkpoint, drops a second click with the same impression id, and writes each ad and minute as an overwrite of the full total. Any step may repeat, and the result is as if each click was counted once."
+why = "Reading the log [at least once](term-at-least-once) is easy; the hard part is *not to count a click twice*. The counter saves its state and its log offsets in *one checkpoint*, drops a second click with the same impression id, and writes each ad and minute as *an overwrite of the full total*. Any step may repeat, and the result is as if each click was counted [once](term-exactly-once)."
+rule = "Does a lost or doubled event cost money? Yes: effectively once, at least once plus repeats that change nothing. It only feeds a chart: at least once is enough."
 [deep.partition]
-why = "Clicks are spread over log partitions by a hash of the ad id, so all clicks of one ad meet in one counter task. A huge campaign then lands on one task and holds it back. Ads on a hot list get a suffix, the hash of the impression id mod 8: their clicks spread over 8 tasks, a repeated click still meets itself, and a small step adds the 8 parts back."
+why = "Clicks are spread over log partitions by *a hash of the ad id*, so all clicks of one ad meet in one counter task. A huge campaign then lands on one task and holds it back ([hot key](term-hot-key)). Ads on a hot list get *a suffix*, the hash of the impression id mod 8: their clicks spread over 8 tasks, a repeated click still meets itself, and a small step adds the 8 parts back."
+rule = "Partition by what must meet in one place: here, all clicks of one ad. If a few keys carry a large share, split only those keys by a suffix and add the parts back."
 
 [swap.late]
 from = "arrive a few minutes late"
 to = "arrive a day late"
-why = "It holds. The counter cannot keep every minute open for a day, so it closes a minute when the watermark passes and sends later clicks aside. The nightly recount waits one more day before it counts a day for the bill, and the dashboard says the last two days may still change."
+why = "It holds. The counter cannot keep every minute open for a day, so it closes a minute when the [watermark](term-watermark) passes and *sends later clicks aside*. The nightly recount *waits one more day* before it counts a day for the bill, and the dashboard says the last two days may still change."
 [swap.unique]
 from = "how many clicks each ad got"
 to = "how many different people clicked each ad"
-why = "It breaks. Counts add up, unique people do not: the minutes of an hour cannot be summed, and keeping the set of people for every window is far too big at this scale. The counter is replaced by a sketch such as HyperLogLog, which merges across minutes but is off by about 1%, so the exact number for the bill must come from the batch."
+why = "It breaks. *Counts add up, unique people do not*: the minutes of an hour cannot be summed, and keeping the set of people for every window is far too big at this scale. The counter is replaced by a [sketch](block-sketch) such as HyperLogLog, which merges across minutes but is *off by about 1%*, so the exact number for the bill must come from the batch."
 
 [talk.pattern]
 q = "Why is this a stream problem and not a table of clicks?"
-a = "100,000 clicks a second, and each one counts only as part of a sum. Counting rows at read time would scan billions of rows for every dashboard. A stream processor keeps running sums and writes one row per ad per minute."
+a = "*100,000 clicks a second*, and each one counts only as part of a sum. Counting rows at read time would *scan billions of rows* for every dashboard. A [stream processor](block-stream) keeps running sums and writes one row per ad per minute."
 [talk.scale-up]
 q = "Clicks grow ten times, to a million a second. What gives first?"
-a = "The log and the counter grow by partitions: add partitions and tasks keyed by ad id. What gives first is the biggest ad, because one key lives on one task. Split the hot ads by a suffix and add the parts back."
+a = "The [log](block-log) and the counter grow *by partitions*: add partitions and tasks keyed by ad id. What gives first is *the biggest ad*, because one key lives on one task ([hot key](term-hot-key)). Split the hot ads by a suffix and add the parts back."
 [talk.trade-off]
 q = "Why keep a nightly batch if the stream already counts exactly?"
-a = "The stream is exact only while checkpoints, offsets and the sink all work, and clicks later than the watermark miss their minute. The batch recounts the whole day from files: slow but simple, and it checks the stream. The price is two code paths that must agree."
+a = "The stream is exact only while checkpoints, offsets and the sink all work, and clicks later than the [watermark](term-watermark) miss their minute. The batch recounts the whole day from files: *slow but simple*, and it checks the stream. The price is *two code paths* that must agree."
 [talk.failure]
 q = "A counter task crashes in the middle of a minute. What happens to the counts?"
-a = "It restarts from the last checkpoint, where its state and log offsets were saved together, and reads the clicks after it again. Each minute is written as an overwrite of its full total, so writing the same minute twice changes nothing."
+a = "It restarts from *the last checkpoint*, where its state and log offsets were saved together, and reads the clicks after it again. Each minute is written as *an overwrite of its full total*, so writing the same minute twice changes nothing ([idempotent](term-idempotency))."

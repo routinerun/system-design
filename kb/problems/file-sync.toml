@@ -5,7 +5,7 @@ also = ["live"]
 sites = { hello = "dropbox" }
 blocks = ["client", "service", "sql", "blob", "pubsub", "ws", "shard", "idemkey"]
 terms = ["functional", "out-of-scope", "napkin", "qps", "durability", "rest", "presigned-url", "strong-consistency", "eventual-consistency", "partition-key", "idempotency", "fan-out"]
-numbers = ["seconds-day", "row-size", "sql-rps"]
+numbers = ["seconds-day", "row-size", "sql-rps", "nic-bandwidth", "server-disk", "video-minute"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

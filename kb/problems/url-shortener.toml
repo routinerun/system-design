@@ -5,7 +5,7 @@ also = []
 sites = { hello = "bitly", primer = "pastebin" }
 blocks = ["client", "lb", "service", "idgen", "cache", "kv", "replica"]
 terms = ["functional", "out-of-scope", "read-write-ratio", "qps", "p99", "napkin", "rest", "partition-key", "stateless", "hit-ratio", "ttl"]
-numbers = ["seconds-day", "redis-rps", "row-size"]
+numbers = ["seconds-day", "redis-rps", "row-size", "seconds-month", "tls-handshake"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

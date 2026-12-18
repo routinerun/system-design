@@ -5,7 +5,7 @@ also = ["reads"]
 sites = { hello = "yelp" }
 blocks = ["client", "lb", "service", "geoindex", "cache", "sql", "wide", "replica", "shard"]
 terms = ["functional", "out-of-scope", "read-write-ratio", "qps", "peak", "napkin", "rest", "pagination", "partition-key", "denormalize", "hot-key", "ttl", "hit-ratio", "eventual-consistency"]
-numbers = ["seconds-day", "row-size", "sql-rps", "redis-rps"]
+numbers = ["seconds-day", "row-size", "sql-rps", "redis-rps", "memory-scan", "page-budget"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

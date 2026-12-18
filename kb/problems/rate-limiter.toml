@@ -5,7 +5,7 @@ also = []
 sites = {}
 blocks = ["client", "gateway", "limiter", "cache", "service", "log", "stream", "olap"]
 terms = ["functional", "out-of-scope", "qps", "peak", "napkin", "rest", "stateless", "strong-consistency", "partition-key", "hot-key", "ttl", "trade-off"]
-numbers = ["seconds-day", "redis-rps", "dc-round-trip"]
+numbers = ["seconds-day", "redis-rps", "dc-round-trip", "kafka-partition", "server-ram"]
 
 # the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
 estimates = [

@@ -10,16 +10,19 @@ alias = "Let the user choose the short name"
 dashboard = "A dashboard with charts of clicks"
 accounts = "Sign-up, sign-in and passwords"
 edit = "Change where a link leads after it is made"
-why = "Three things make the product: make, open, choose a name. Charts and accounts are real, but they do not change the core, so say them out loud and leave them."
+why = "Three things make the product: *make, open, choose a name*. Charts and accounts are real, but they do not change the core, so say them out loud and leave them [out of scope](term-out-of-scope)."
+rule = "Keep what the task names as an action of the user. Leave what it does not name, and what would not change the boxes on the diagram."
 
 [scale]
 writes = "100 million links a month. How many new links a second?"
 reads = "Every link is opened 100 times more often than it is made. How many redirects a second?"
 storage = "Five years of links, about 500 bytes each. How much to keep?"
-why = "100,000,000 / 30 days / 10⁵ seconds ≈ 40 writes a second. Reads are 100 times more: 4,000 a second, at the peak maybe 20,000. Five years are 6 billion links, 6·10⁹ × 500 B = 3 TB. One cache node holds the hot part, a few database nodes hold the rest."
+why = "100,000,000 / 30 days / [10⁵ seconds](num-seconds-day) ≈ *40 writes a second*. Reads are 100 times more: *4,000 a second*, at the [peak](term-peak) maybe 20,000. Five years are 6 billion links, 6·10⁹ × [500 B](num-row-size) = *3 TB*. One [cache](block-cache) node holds the hot part, a few database nodes hold the rest."
+rule = "Count only what changes a choice: reads and writes a second, and the bytes kept. A number that moves no box is not worth the time."
 
 [pattern]
-why = "Reads beat writes 100 to 1, and the same link is opened again and again. So the answer is the read path: a cache in front of the store, replicas behind it."
+why = "Reads beat writes *100 to 1*, and the same link is opened again and again. So the answer is the read path: a [cache](block-cache) in front of the store, [replicas](block-replica) behind it."
+rule = "Look at the [read to write ratio](term-read-write-ratio). Ten to one or more, and the same items read again: it is [many reads](p-reads)."
 
 [entities]
 link = "A short code and the long address it leads to, who made it and when"
@@ -31,22 +34,27 @@ redirect = "A redirect answers 302 with a Location header: the browser goes ther
 rules = "GET reads and changes nothing. The user is in the token, not in the body. A status code says what happened."
 
 [data]
-why = "Every read is one lookup by the code, no joins, no ranges: that is a key-value store. The code is the key, so a lookup goes straight to its node."
-key = "Partition by the code: it is what every request knows. By the owner, a redirect would not know where to look."
+why = "Every read is *one lookup by the code*, no joins, no ranges: that is a [key-value store](block-kv). The code is the key, so a lookup goes straight to its node."
+rule = "Ask how the data is read. One key, nothing else: key-value. Joins or ranges: SQL. Words in a text: search."
+key = "[Partition](term-partition-key) by the code: it is *what every request knows*. By the owner, a redirect would not know where to look."
 
 [design]
 app = "Link service"
 idgen = "ID ranges"
 read = "A redirect: the service asks the cache, and only a miss goes to the store."
 write = "A new link: the service takes the next number from its range, turns it into a short code and writes it once."
-why = "The service keeps nothing in memory, so any copy can answer and the balancer spreads the load. The ID ranges let every copy hand out codes without asking anybody each time."
+why = "The service *keeps nothing in memory* ([stateless](term-stateless)), so any copy can answer and the [balancer](block-lb) spreads the load. The [ID ranges](block-idgen) let every copy hand out codes without asking anybody each time."
+rule = "Start from the frame of the pattern. Add a box only for a requirement the frame does not answer: here, short codes that never repeat."
 
 [deep.id]
-why = "A counter turned into base62 gives the shortest code: 7 characters cover 3.5 trillion links. Every service takes a range of a million numbers at once, so the counter is asked once in a million. A hash of the address is longer and can collide."
+why = "A counter turned into base62 gives *the shortest code*: 7 characters cover 3.5 trillion links. Every service takes a range of a million numbers at once, so the counter is asked *once in a million*. A hash of the address is longer and can collide."
+rule = "The task says the name must be as short as possible. Shortest wins over no coordination."
 [deep.redirect]
-why = "The owner wants to count opens. A permanent redirect (301) is remembered by the browser, and the next open never reaches us. A temporary one (302) comes back every time."
+why = "The owner wants to count opens. A permanent redirect (301) is remembered by the browser, and the next open *never reaches us*. A temporary one (302) comes back every time."
+rule = "Does anyone need to see every open? Yes: 302. No, and speed matters more: 301."
 [deep.cache-write]
-why = "A link never changes, so cache-aside is enough: read the cache, on a miss read the store and put it into the cache. Nothing to keep in step on a write."
+why = "A link *never changes*, so cache-aside is enough: read the [cache](block-cache), on a miss read the store and put it into the cache. Nothing to keep in step on a write."
+rule = "Can the item change after it is written? No: cache-aside. Yes, and a stale read hurts: write-through."
 
 [swap.forever]
 from = "never expire"
@@ -55,13 +63,13 @@ why = "It holds. Add an expiry time to the row and to the cache entry, and a job
 
 [talk.pattern]
 q = "Why is this a read-heavy design, and what follows from it?"
-a = "Opens beat new links 100 to 1, and popular links are opened over and over. So the hot path is the read: a cache in front, replicas behind, and the write path can stay simple."
+a = "Opens beat new links *100 to 1*, and popular links are opened over and over. So the hot path is the read: a [cache](block-cache) in front, [replicas](block-replica) behind, and the write path can stay simple."
 [talk.scale-up]
 q = "Traffic grows ten times. What gives first?"
-a = "Reads to the store. Raise the share of hits in the cache, add read replicas, and put the busiest links on a CDN edge. Writes at 400 a second are still small."
+a = "*Reads to the store*. Raise the [share of hits](term-hit-ratio) in the cache, add read replicas, and put the busiest links on a [CDN](block-cdn) edge. Writes at 400 a second are still small."
 [talk.trade-off]
 q = "Counter or hash for the short code?"
-a = "A counter gives the shortest code and never collides, but needs ranges handed out so it does not become one point everyone waits on. A hash needs no coordination, but is longer and must check for collisions."
+a = "A counter gives *the shortest code* and never collides, but needs ranges handed out so it does not become [one point everyone waits on](term-spof). A hash needs no coordination, but is longer and must check for collisions."
 [talk.failure]
 q = "The cache goes down. What happens?"
-a = "Every redirect goes to the store at once. 4,000 reads a second fit on a few replicas, but at the peak they will not: keep two cache nodes, and let only one request fill a missing key."
+a = "Every redirect goes to the store at once. 4,000 reads a second fit on a few replicas, but at the peak they will not: keep *two cache nodes*, and let *only one request* fill a missing key ([stampede](term-stampede))."
