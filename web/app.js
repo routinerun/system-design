@@ -47,6 +47,8 @@ const Sec = {
   items: (pid, step) => [...SHARED[step](pid), ...(D.steps[step].own ? partsOf(pid, step).map((x) => x ? `${pid}-${step}-${x}` : `${pid}-${step}`) : [])],
   group: (id) => { const s = spot(id); return s?.kind === "own" ? s.pid : s?.kind ?? id; },
   face, question, home,
+  run: (pid) => ({ problem: pid, title: title(pid) }),                  // one run of the routine in Routine Run
+  name: (g) => (PROB[g] ? title(g) : ""),
   summary: () => [`## ${txt("learn.met", { n: D.path.filter(passed).length, all: D.path.length })}`, D.path.filter((pid) => doneIn(pid).length).map((pid) => `- ${title(pid)}: ${passed(pid) ? txt("learn.passed") : txt("learn.steps", { n: doneIn(pid).length, all: STEPS.length })}`).join("\n")],
   redraw: () => route(),
 };
@@ -126,7 +128,7 @@ function drawOne() {
       <p class="small soft">${esc(MARKS[step] ? (marks.length ? txt("problem.marked") : txt("problem.nomarks")) : "")}</p>${sites ? `<p class="small soft">${esc(txt("problem.also"))}: ${sites}</p>` : ""}</div>
     <div class="right"><h2>${esc(txt(`step.${step}.ask`))}</h2><div class="shares">${Sec.items(pid, step).map((id) => part(id, pid)).join("")}</div>
       ${passed(pid) && step === "talk" ? `<div class="note"><p>${esc(txt("learn.done"))}</p></div>` : ""}
-      ${next ? `<p class="tools gap"><a class="btn main" href="#${next}">${esc(next.startsWith(pid + "-") ? txt("learn.next") + ": " + sname(next.slice(pid.length + 1)) : txt("learn.nextproblem") + ": " + title(next))}</a></p>` : ""}</div></div>`;
+      ${next ? `<p class="tools gap"><a class="btn main" href="#${next}">${esc(next.startsWith(pid + "-") ? txt("learn.next") + ": " + sname(next.slice(pid.length + 1)) : txt("learn.nextproblem") + ": " + title(next))}</a></p>` : ""}${runBox(pid)}</div></div>`;
   const now = document.querySelector(".tab.now"), bar = now?.parentElement;
   if (bar) bar.scrollLeft = now.offsetLeft - (bar.clientWidth - now.offsetWidth) / 2;   // the step stands in view on a phone
 }
@@ -141,6 +143,8 @@ $("one").addEventListener("click", (e) => {
 function drawLearn() {
   const first = firstOpen(), due = dueNow(Object.fromEntries(Object.entries(knownNow()).filter(([id]) => exists(id))), today()).length;
   $("today").innerHTML = `<p class="tools gap">${first ? `<a class="btn main" href="#${first}-${openStep(first)}">${esc(Object.keys(knownNow()).length ? txt("learn.go") : txt("learn.start"))}</a>` : ""}${due ? `<a class="btn" href="#check">${esc(txt("check.due", { n: due }))}</a>` : ""}</p>`;
+  drawRoutine();
+  drawRemind();
   $("path").innerHTML = D.path.map((pid) => `<li><a href="#${pid}"><span class="small soft">${num(pid)} · ${esc(txt("level." + PROB[pid].level))} · ${esc(pname(PROB[pid].main))}</span><b>${esc(title(pid))}</b>${dashes(STEPS.length, passed(pid) ? STEPS.length : STEPS.indexOf(openStep(pid)), txt("learn.steps", { n: doneIn(pid).length, all: STEPS.length }))}</a></li>`).join("");
   drawCopy();
   drawSync();

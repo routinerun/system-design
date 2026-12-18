@@ -6,7 +6,7 @@ import shutil
 import sys
 
 from . import kb  # first: it finds core/
-from learncore import check_words, glue, head, say  # noqa: E402
+from learncore import check_words, glue, head, routine, say, worker  # noqa: E402
 
 WEB, OUT = kb.ROOT / "web", kb.ROOT / "dist"
 
@@ -28,7 +28,7 @@ def data():
             langs[lang]["problems"][pid] = said
     site = kb.table("site")
     return {
-        "section": {"key": site["key"], "site": site["url"], "sync": site["sync"], "privacy": site.get("privacy")},
+        "section": {"key": site["key"], "site": site["url"], "sync": site["sync"], "privacy": site.get("privacy"), **routine(site)},
         "lang": langs, "path": path, "steps": kb.table("steps"),
         "problems": {pid: kb.toml(kb.KB / "problems" / f"{pid}.toml") for pid in path},
         **{name: kb.table(name) for name in ("blocks", "terms", "numbers", "knobs", "patterns", "sites")},
@@ -48,6 +48,7 @@ def build(out=OUT):
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
     shutil.copytree(WEB / "img", out / "img", dirs_exist_ok=True) if (WEB / "img").exists() else None
+    worker(out, kb.table("site"))
     return out / "index.html"
 
 

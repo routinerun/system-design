@@ -4,3 +4,10 @@ sync = "https://sync.routinerun.com"
 key = "system-design"
 # What the sync server keeps and how to delete it: one page for every section, the server is the same.
 privacy = "https://learn.routinerun.com/algorithms/privacy/"
+# Reminders in the browser, sent by the Routine Run relay (core/web/remind.js). Off until the section's routine is ready.
+reminders = false
+# Routine Run: the routine "System Design" in every language (an /r link), under which each problem is a run of its own (an /s link)
+# named exactly as `name`, with the values problem (its id) and title. `clip`: a trial in the App Clip; `beta`: the TestFlight.
+# Until there is a link, nothing of Routine Run shows on the page.
+[routine]
+name = { en = "System Design", ru = "System Design" }
