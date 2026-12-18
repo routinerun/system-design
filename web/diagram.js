@@ -8,8 +8,9 @@
 const GRID = { w: 150, h: 84, box: [124, 46], pad: 14 };
 let drawn = 0;                                                   // arrowheads get ids of their own: an id in a hidden view would hide them
 function diagram(nodes, edges, opts = {}) {
-  const at = Object.fromEntries(nodes.map(([id, block, c, r]) => [id, { id, block, x: GRID.pad + c * GRID.w + GRID.box[0] / 2, y: GRID.pad + r * GRID.h + GRID.box[1] / 2 }]));
-  const cols = Math.max(...nodes.map((n) => n[2])) + 1, rows = Math.max(...nodes.map((n) => n[3])) + 1;
+  const c0 = Math.min(...nodes.map((n) => n[2])), r0 = Math.min(...nodes.map((n) => n[3]));   // empty rows and columns are left out
+  const at = Object.fromEntries(nodes.map(([id, block, c, r]) => [id, { id, block, x: GRID.pad + (c - c0) * GRID.w + GRID.box[0] / 2, y: GRID.pad + (r - r0) * GRID.h + GRID.box[1] / 2 }]));
+  const cols = Math.max(...nodes.map((n) => n[2])) - c0 + 1, rows = Math.max(...nodes.map((n) => n[3])) - r0 + 1;
   const W = GRID.pad * 2 + (cols - 1) * GRID.w + GRID.box[0], H = GRID.pad * 2 + (rows - 1) * GRID.h + GRID.box[1];
   const path = opts.path ?? [], step = (id) => path.indexOf(id), tag = "d" + ++drawn;
   // The arrows a path goes along: from each visited node to the latest one before it that it is joined to.
