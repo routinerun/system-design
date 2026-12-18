@@ -1,0 +1,34 @@
+# The building blocks of a design. Words (name, what, when, cost): lang/*/blocks.toml.
+# kind = where it stands: edge (the user's side), net (between), run (runs code), store (keeps data), flow (carries messages), idea (a technique inside a block)
+# Every block must meet at least one problem: sd/check.py makes sure.
+client = { kind = "edge" }
+push = { kind = "edge" }            # APNs, FCM, SMS and email providers: outside our system
+dns = { kind = "net" }
+cdn = { kind = "net" }
+lb = { kind = "net" }
+gateway = { kind = "net" }
+ws = { kind = "net" }               # a gateway that holds WebSocket connections
+service = { kind = "run" }
+worker = { kind = "run" }
+scheduler = { kind = "run" }
+stream = { kind = "run" }           # a stream processor: windows over a flow of events
+limiter = { kind = "run" }
+idgen = { kind = "run" }
+sql = { kind = "store" }
+kv = { kind = "store" }
+wide = { kind = "store" }           # wide-column: Cassandra, Bigtable
+blob = { kind = "store" }
+cache = { kind = "store" }
+search = { kind = "store" }
+olap = { kind = "store" }           # columns for counting: ClickHouse, Druid
+queue = { kind = "flow" }
+pubsub = { kind = "flow" }
+log = { kind = "flow" }             # an event log with partitions and offsets: Kafka
+replica = { kind = "idea" }
+shard = { kind = "idea" }
+hashring = { kind = "idea" }        # consistent hashing
+geoindex = { kind = "idea" }        # geohash or quadtree
+bloom = { kind = "idea" }
+sketch = { kind = "idea" }          # count-min sketch, HyperLogLog
+lock = { kind = "idea" }            # a distributed lock or lease
+idemkey = { kind = "idea" }         # an idempotency key

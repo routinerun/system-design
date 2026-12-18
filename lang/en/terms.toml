@@ -1,0 +1,166 @@
+# The words of an interview. Ids: kb/terms.toml.
+
+[functional]
+name = "Functional requirements"
+what = "What the system does for the user: the actions it must support."
+example = "For a chat: send a message, see the history, see who is online. Three or four of them are enough for 45 minutes."
+
+[nonfunctional]
+name = "Non-functional requirements"
+what = "How well the system must do it: speed, scale, availability, consistency."
+example = "A message reaches the other side in under 200 ms, 99.99% of the time, for 50 million users a day."
+
+[out-of-scope]
+name = "Out of scope"
+what = "The features you name out loud and choose not to build, so the interview stays on the core."
+example = "In a URL shortener you say: sign-up and click charts are real, but I leave them out. That takes 10 seconds and saves 10 minutes."
+
+[dau]
+name = "DAU"
+what = "Daily active users: how many different people use the product on one day. Most scale numbers start from it."
+example = "100 million DAU, each making 10 requests a day, is 10⁹ requests a day, about 10,000 a second."
+
+[qps]
+name = "QPS"
+what = "Queries per second: how many requests the system takes each second, on average or at the peak."
+example = "10⁹ requests a day / 10⁵ seconds = 10,000 QPS. One app server takes about that many simple requests."
+
+[peak]
+name = "Peak load"
+what = "The busiest moment, usually 2 to 10 times the average. The design must survive the peak, not the average."
+example = "Average 10,000 QPS, evening peak 3 times more: plan for 30,000."
+
+[read-write-ratio]
+name = "Read-write ratio"
+what = "How many reads come for each write. It tells which path to build for: reads or writes."
+example = "A news feed is read 100 times for every post, so it gets a cache. A sensor network writes far more than it reads, so it gets a store for writes."
+
+[p99]
+name = "p99 latency"
+what = "The time 99% of requests finish within. The slowest 1% are where users feel pain, the average hides them."
+example = "Average 20 ms, p99 400 ms: one request in 100 takes 20 times longer. A page that makes 100 calls hits it almost every time."
+
+[nines]
+name = "Nines of availability"
+what = "The share of time the system works, counted in nines. Each extra nine cuts the allowed downtime by 10."
+example = "99.9% allows about 9 hours down a year, 99.99% about 53 minutes, 99.999% about 5 minutes."
+
+[durability]
+name = "Durability"
+what = "The chance that data once saved is never lost. Different from availability: data can be safe and unreachable for a while."
+example = "S3 is designed for 11 nines of durability: keep 10 million files and you may lose one in 10,000 years."
+
+[napkin]
+name = "Back-of-the-envelope estimate"
+what = "A rough count with rounded numbers to find the order of size: thousands or millions a second, GB or PB."
+example = "100 million photos a day × 2 MB = 200 TB a day. That alone says: object storage and a CDN, not a database."
+
+[rest]
+name = "REST"
+what = "An API style where URLs name resources and HTTP verbs say what to do with them: GET reads, POST creates, PUT replaces, DELETE removes."
+example = "POST /links makes a link and answers 201, GET /links/abc reads it. POST /createLink puts a verb in the path and breaks the style."
+
+[pagination]
+name = "Pagination"
+what = "Giving a long list in pages. A cursor (\"after this item\") stays correct when new items arrive, an offset (\"skip 40\") does not."
+example = "GET /feed?cursor=abc&limit=20 returns 20 posts and the next cursor. With offset=40, a new post at the top shifts the list and one post shows twice."
+
+[presigned-url]
+name = "Presigned URL"
+what = "A link signed by the server that lets the client upload or download one file straight from object storage for a short time."
+example = "The client asks for an upload link, gets one valid for 15 minutes, and sends a 2 GB video to S3 directly. The app servers never touch the bytes."
+
+[cap]
+name = "CAP theorem"
+what = "When the network splits, a system must pick: answer anyway and risk old data (AP), or refuse until it can be sure (CP)."
+example = "During a split a bank balance should refuse (CP), a like counter should answer with a slightly old number (AP)."
+
+[strong-consistency]
+name = "Strong consistency"
+what = "Every read sees the latest write, as if there were one copy of the data."
+example = "You book the last seat, and the next person who looks sees it taken right away, not a second later."
+
+[eventual-consistency]
+name = "Eventual consistency"
+what = "Copies may differ for a short time, but if writes stop, they all come to the same value."
+example = "You change your profile photo, a friend still sees the old one for 2 seconds. Nobody is harmed."
+
+[partition-key]
+name = "Partition key"
+what = "The field that decides which node holds a row. A good one spreads load evenly and is known by every query."
+example = "Messages keyed by chat_id: a whole chat sits on one node and reads in one go. Keyed by date, today's node takes all the writes."
+
+[denormalize]
+name = "Denormalization"
+what = "Keeping the same data in several places so a read needs no join, and paying for it on writes."
+example = "Store the author's name inside each post. A feed of 20 posts is one read, but a name change must update every post."
+
+[stateless]
+name = "Stateless service"
+what = "A service that keeps nothing about the user between requests: everything is in the request or in a store."
+example = "Any of 50 copies can answer the next request, so you add copies under load and kill any without losing anything."
+
+[spof]
+name = "Single point of failure"
+what = "One part whose failure takes the whole system down."
+example = "One database with no replica: when its disk dies, every request fails. A second copy that takes over in 30 seconds removes it."
+
+[horizontal]
+name = "Horizontal scaling"
+what = "Growing by adding more machines instead of a bigger one."
+example = "From 4 to 40 app servers behind a balancer gives about 10 times the throughput. A bigger server stops at the biggest one you can buy."
+
+[hot-key]
+name = "Hot key"
+what = "One key that gets far more traffic than the rest, so the node holding it is overloaded while others idle."
+example = "A celebrity with 100 million followers posts, and one cache key gets 1 million reads a second. Copy it to several nodes or keep it in local memory."
+
+[fan-out]
+name = "Fan-out"
+what = "One event that turns into many writes or messages, one for each receiver."
+example = "A user with 1,000 followers posts once, and the system writes 1,000 entries into 1,000 feeds."
+
+[idempotency]
+name = "Idempotency"
+what = "Doing a request twice has the same effect as doing it once."
+example = "PUT /users/7/email with the same address twice leaves one address. A payment with the same idempotency key charges once."
+
+[at-least-once]
+name = "At-least-once delivery"
+what = "A message is never lost, but may arrive more than once, so the receiver must handle repeats."
+example = "A worker crashes after sending an email but before the ack. The queue gives the job again, and the email goes twice unless you check."
+
+[exactly-once]
+name = "Exactly-once"
+what = "Every message takes effect once. Over a network it is built as at-least-once delivery plus a receiver that drops repeats."
+example = "Kafka with transactions writes the result and the offset together, so a restart does not count the same click twice."
+
+[backpressure]
+name = "Backpressure"
+what = "A slow part tells the fast part to slow down, instead of letting work pile up until memory runs out."
+example = "The queue has 1 million jobs waiting, so the API answers 429 or 503 to new uploads until workers catch up."
+
+[ttl]
+name = "TTL"
+what = "Time to live: how long an entry is kept before it expires by itself."
+example = "A cached profile with a 60-second TTL is at most 60 seconds old. A session with a 30-day TTL logs the user out a month later."
+
+[hit-ratio]
+name = "Cache hit ratio"
+what = "The share of reads the cache answers without going to the store."
+example = "At 95% hits and 20,000 reads a second, the database sees 1,000. Drop to 90% and it sees 2,000: twice the load."
+
+[stampede]
+name = "Cache stampede"
+what = "A popular key expires, and thousands of requests miss at once and hit the database for the same row."
+example = "A key read 10,000 times a second expires, and 10,000 queries hit the database in one second. A lock per key lets only one request refill it."
+
+[watermark]
+name = "Watermark"
+what = "A marker in a stream that says events up to time T have probably arrived, so the window up to T can close."
+example = "With a watermark 30 seconds behind, the window 12:00 to 12:01 closes at 12:01:30. A click that comes later goes to a side output or is dropped."
+
+[trade-off]
+name = "Trade-off"
+what = "What you give up for what you get. An interviewer wants every choice said with its price."
+example = "A cache cuts reads by 95% but may show data 60 seconds old. Say both halves, not just the first."

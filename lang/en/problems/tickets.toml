@@ -1,0 +1,73 @@
+# The words of one problem. The statement is our own. {key:words} marks the words that answer a step:
+#   req = a requirement, scale = a number of the scale, p = the pattern, k-<knob> = sets a knob of the deep dive, s-<swap> = a word that can change
+title = "Ticket booking"
+text = "Build ticket sales for big concerts. A fan {req:finds a show and sees which seats are still free}, {req:picks seats and holds them}, then {req:pays for them}. A stadium show has {scale:50,000 seats}, {s-seats:each with its own number}. When the sale opens, {scale:3 million people} {p:try to buy in the same minute, often the same seats}. {k-consistency:A seat may never be sold twice}. {k-contention:The buyer gets 10 minutes to pay}, and if they do not, the seat goes back on sale."
+
+[reqs]
+browse = "Find a show and see which seats are free"
+hold = "Pick seats and keep them for the buyer while they pay"
+pay = "Pay, and get the tickets"
+resale = "Selling a bought ticket on to someone else"
+pricing = "Prices that change with demand"
+organizers = "Tools for organizers to set up shows and halls"
+why = "Find, hold, pay: that is the sale. Resale, changing prices and the organizers' side are products of their own, so name them and leave them."
+
+[scale]
+door = "3 million people arrive in the first minute. How many requests a second at the door?"
+sellout = "The door lets 1,000 buyers a second through to booking, and each takes 2 seats. How long until all 50,000 seats are held?"
+storage = "One seat row is about 1 KB. How big is one whole show?"
+why = "The day does not help here: 10⁵ seconds a day would spread out a load that comes in one minute. 3,000,000 / 60 s = 50,000 requests a second. Let in 1,000 buyers a second × 2 seats = 2,000 seats a second, well under the 10,000 simple writes one SQL node takes: 50,000 / 2,000 = 25 seconds to hold everything. 50,000 seats × 1 KB = 50 MB: a whole show fits on one node."
+
+[pattern]
+why = "Millions of people want the same 50,000 rows in the same minute, and each write must see the latest state of the seat. A cache cannot help a write that must be exact. The design is about one thing: who gets the seat, decided in one place, once."
+
+[entities]
+event = "A show: name, hall, date"
+seat = "One seat of one show and its state: free, held until a time, or sold"
+order = "What a buyer paid for: the seats and the state of the payment"
+
+[api]
+browse = "GET reads, with a cursor to the next page. Search goes to its own index and never touches the seats table."
+hold = "POST makes a hold and answers 201 with when it runs out. If a seat is already taken, the answer is 409 Conflict, so the app shows another seat at once."
+pay = "POST makes the order. The Idempotency-Key means a payment sent twice after a lost answer charges once. The card goes to the payment provider, and we only see its token."
+rules = "GET reads and changes nothing. The user is in the token, not in the body. A status code says what happened: 201 made, 409 taken. Paths are nouns, the method is the verb."
+
+[data]
+why = "The seat follows one rule: free, then held, then sold, never two owners. That is a conditional write in a transaction, what SQL is for. The data is tiny, 50 MB a show, so the store is chosen for correctness, not for size."
+key = "Partition by the event: all seats of one show live on one node, so holding three seats together is one local transaction. Different shows land on different nodes."
+
+[design]
+room = "Waiting room"
+app = "Booking service"
+db = "Seats"
+seatmap = "Seat map"
+payments = "Payment provider"
+catalog = "Catalog service"
+index = "Show search"
+browse = "Looking around: the catalog answers from the search index, and the booking side never sees this traffic."
+hold = "A hold: the waiting room lets the buyer in with a signed pass, the booking service takes the seats in one conditional write, and refreshes the seat map others look at."
+pay = "Paying: the service checks the hold has not run out, charges through the provider with an idempotency key, and marks the seats sold."
+why = "The waiting room turns 50,000 requests a second into the 1,000 the database can take, so the crowd waits in a line and not in timeouts. Search and the seat map are copies that may be a second old; only the seats table decides."
+
+[deep.contention]
+why = "Paying takes minutes, and no database lock can be held that long. So a hold is data: the seat row gets the holder and held_until. One write takes the seat only if it is free or its hold has run out; the loser changes 0 rows and gets 409 at once. An old hold counts as free, so no job has to release seats on time."
+[deep.consistency]
+why = "Holds and sales go to the one primary that owns the show, inside a transaction. Two copies that each answer 'free' would sell one seat twice. Only the seat map people look at may lag by a second, and the hold still checks the truth."
+
+[swap.seats]
+from = "each with its own number"
+to = "standing places with no numbers"
+why = "It holds. Instead of a row per seat keep a count of free places, and a hold takes some only if enough are left. One count row is a hot key, so split it into 20 rows and take from any that has places."
+
+[talk.pattern]
+q = "What makes this a contention problem and not a read problem?"
+a = "Millions want the same 50,000 rows in one minute, and every write must see the latest state. The answer is one exact conditional write per seat in one place, and a door that lets the crowd in at the pace that place can take."
+[talk.scale-up]
+q = "The crowd grows ten times, to 30 million. What changes?"
+a = "The waiting room, a static page from the CDN and a counter of passes, takes the extra people; the line just gets longer. The booking side does not change, because the door still lets in 1,000 a second. Many big shows at once go to different nodes by event."
+[talk.trade-off]
+q = "Lock the seat row, or write only if nobody changed it?"
+a = "A lock makes everyone wanting a hot seat wait in line and holds a connection each. A conditional write never waits: one wins, the rest get 409 at once and pick another seat. Under a crowd the second one keeps the database moving."
+[talk.failure]
+q = "The payment provider answers after the hold has run out. What happens?"
+a = "The service tries to turn the hold into a sale only if the seat is still free or still held by this buyer. If someone else took it, the payment is refunded at once and the buyer is told. The idempotency key makes sure a retry never charges twice."

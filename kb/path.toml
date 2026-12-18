@@ -1,0 +1,3 @@
+# The order of learning: from simple to complex, a pattern comes back after a pause.
+# 12 problems at the start; the plan has 30 (see README).
+order = ["id-generator", "url-shortener", "rate-limiter", "notifications", "news-feed", "chat", "tickets", "nearby", "file-sync", "crawler", "ad-clicks", "ride-sharing"]

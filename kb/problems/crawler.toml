@@ -1,0 +1,47 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/crawler.toml.
+level = "hard"
+main = "jobs"
+also = []
+sites = { hello = "web-crawler", primer = "web_crawler" }
+blocks = ["client", "service", "queue", "worker", "dns", "cache", "bloom", "blob", "kv", "hashring"]
+terms = ["functional", "out-of-scope", "napkin", "qps", "rest", "partition-key", "at-least-once", "idempotency", "backpressure", "ttl", "hot-key", "trade-off"]
+numbers = ["seconds-day", "far-round-trip"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "fetches", answer = 400, unit = "rps" },
+  { id = "pages", answer = 100, unit = "TB" },
+  { id = "filter", answer = 12, unit = "GB" },
+]
+
+reqs = { core = ["fetch", "discover", "polite"], out = ["index", "render", "login"] }
+
+entities = [
+  { id = "url", fields = ["url_hash", "address", "host", "fetched_at", "content_hash"] },
+  { id = "page", fields = ["content_hash", "blob_key", "size"] },
+  { id = "host", fields = ["name", "robots_rules", "ip", "next_allowed_at"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+# the calls are internal: an operator adds seed addresses and watches a crawl
+api = [
+  { req = "discover", right = "POST /crawls/{id}/seeds {urls} → 202 {queued}", wrong = ["GET /crawls/{id}/seeds?url=… → 200", "POST /crawls/{id}/seeds {urls, operator_id} → 202 {queued}", "POST /crawls/{id}/addSeeds {urls} → 202 {queued}"] },
+  { req = "fetch", right = "GET /crawls/{id} → 200 {fetched, queued, failed}", wrong = ["GET /crawls/{id}?restart=true → 200", "GET /crawls/{id} → 202 {fetched, queued, failed}", "GET /getCrawlStatus?id=… → 200 {fetched, queued, failed}"] },
+]
+
+data = { store = "blob", key = "content_hash", stores = ["blob", "sql", "search", "cache"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["app", "service", 1, 1], ["q", "queue", 2, 1], ["work", "worker", 3, 1], ["seen", "bloom", 2, 0], ["robots", "cache", 3, 0], ["dns", "dns", 4, 0], ["pages", "blob", 4, 1], ["hashes", "kv", 3, 2]]
+edges = [["client", "app"], ["app", "q"], ["q", "work"], ["work", "robots"], ["work", "dns"], ["work", "hashes"], ["work", "pages"], ["work", "seen"], ["seen", "q"]]
+paths = { seed = ["client", "app", "q"], crawl = ["q", "work", "robots", "dns", "hashes", "pages", "seen", "q"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { partition = "by-hash", dedup = "bloom", delivery = "at-least-once" }
+levels = { partition = "senior", dedup = "senior", delivery = "mid" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+once = { holds = true }

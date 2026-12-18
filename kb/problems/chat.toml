@@ -1,0 +1,47 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/chat.toml.
+level = "medium"
+main = "live"
+also = []
+sites = { hello = "whatsapp" }
+blocks = ["client", "ws", "pubsub", "wide", "kv", "worker", "push", "idemkey"]
+terms = ["functional", "out-of-scope", "dau", "qps", "napkin", "rest", "partition-key", "at-least-once", "idempotency", "exactly-once", "ttl"]
+numbers = ["seconds-day", "dc-round-trip", "far-round-trip"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "messages", answer = 200000, unit = "rps" },
+  { id = "storage", answer = 2, unit = "TB" },
+]
+
+reqs = { core = ["send", "sync", "receipts"], out = ["calls", "channels", "e2e"] }
+
+entities = [
+  { id = "message", fields = ["chat_id", "seq", "message_id", "sender_id", "text", "sent_at"] },
+  { id = "chat", fields = ["chat_id", "member_ids", "created_at"] },
+  { id = "device", fields = ["device_id", "user_id", "push_token", "last_seq"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "send", right = "POST /chats/{chat_id}/messages {message_id, text} → 201 {seq}", wrong = ["GET /chats/{chat_id}/send?text=… → 200", "POST /chats/{chat_id}/messages {message_id, text, sender_id} → 201 {seq}", "POST /chats/{chat_id}/messages {message_id, text} → 200 {seq}"] },
+  { req = "sync", right = "GET /chats/{chat_id}/messages?after_seq=…&limit=100 → 200 {messages}", wrong = ["POST /sync {user_id, chat_id} → 200 {messages}", "GET /chats/{chat_id}/getMessages → 200 {messages}", "GET /chats/{chat_id}/messages?after_seq=… → 201 {messages}"] },
+  { req = "receipts", right = "PUT /chats/{chat_id}/read {seq} → 204", wrong = ["GET /chats/{chat_id}/read?seq=… → 200", "PUT /chats/{chat_id}/read {seq, user_id} → 204", "POST /chats/{chat_id}/markRead {seq} → 200"] },
+]
+
+data = { store = "wide", key = "chat_id", stores = ["wide", "sql", "kv", "blob"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["ws", "ws", 1, 1], ["bus", "pubsub", 2, 1], ["db", "wide", 3, 1], ["sessions", "kv", 1, 0], ["notify", "worker", 2, 2], ["apns", "push", 3, 2]]
+edges = [["client", "ws"], ["ws", "client"], ["ws", "bus"], ["bus", "ws"], ["ws", "db"], ["ws", "sessions"], ["bus", "notify"], ["notify", "apns"]]
+paths = { connect = ["client", "ws", "sessions", "db"], send = ["client", "ws", "db", "bus"], offline = ["client", "ws", "sessions", "bus", "notify", "apns"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { push = "websocket", delivery = "at-least-once", dedup = "set" }
+levels = { push = "mid", delivery = "senior", dedup = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+groups = { holds = false }
+history = { holds = true }

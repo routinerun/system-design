@@ -1,0 +1,16 @@
+# The choices of a deep dive. A problem sets some of them, and a phrase of its statement says why.
+# Words (name, ask, and for every value: name, when): lang/*/knobs.toml.
+id = ["counter", "hash", "random", "snowflake"]
+redirect = ["permanent", "temporary"]
+cache-write = ["aside", "through", "back"]
+fan-out = ["on-write", "on-read", "hybrid"]
+push = ["poll", "long-poll", "sse", "websocket"]
+delivery = ["at-most-once", "at-least-once", "effectively-once"]
+consistency = ["strong", "eventual"]
+contention = ["lock", "optimistic", "hold"]
+geo = ["scan", "geohash", "quadtree"]
+limit = ["fixed-window", "sliding-window", "token-bucket"]
+count = ["exact", "approximate", "batch"]
+upload = ["through-server", "presigned", "chunked"]
+dedup = ["set", "bloom"]
+partition = ["by-user", "by-time", "by-hash", "by-place"]

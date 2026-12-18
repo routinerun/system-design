@@ -1,0 +1,76 @@
+# The words of one problem. The statement is our own. {key:words} marks the words that answer a step:
+#   req = a requirement, scale = a number of the scale, p = the pattern, k-<knob> = sets a knob of the deep dive, s-<swap> = a word that can change
+title = "News feed"
+text = "Build the home screen of a social app. People {req:follow other accounts}, {req:write posts with text and photos}, and {req:scroll a feed of the posts of everyone they follow}, {s-order:newest first}. {k-partition:Everyone sees a feed of their own}. {scale:200 million people} open the app every day, and they {p:scroll the feed about 10 times a day but post only once every two days}. Most people have a few hundred followers, but {k-fan-out:some accounts have tens of millions}. The first page should open in {scale:under 200 ms}, and {k-consistency:it is fine if a new post reaches followers a few seconds later}."
+
+[reqs]
+follow = "Follow and unfollow another account"
+post = "Write a post with text and photos"
+feed = "Show the posts of followed accounts, newest first, page by page"
+ranking = "Order the feed by what each person likes most"
+comments = "Likes and comments under a post"
+ads = "Ads mixed into the feed"
+why = "Follow, post and read the feed are the product. Ranking, likes and ads sit on top of the same feed and do not change how it is built, so name them and leave them."
+
+[scale]
+reads = "200 million people open the feed 10 times a day. How many feed reads a second?"
+fanout = "Every person posts once in two days, and a post goes to about 200 followers on average. How many writes into feeds a second?"
+feed-cache = "Keep the newest 500 post ids for every person, 8 bytes an id. How much memory?"
+why = "200,000,000 × 10 = 2·10⁹ reads a day, / 10⁵ seconds ≈ 20,000 reads a second. Posts: 200,000,000 / 2 = 10⁸ a day, / 10⁵ = 1,000 a second; × 200 followers = 200,000 feed writes a second. Feed lists: 2·10⁸ people × 500 ids × 8 B = 800 GB, about 13 cache nodes of 64 GB. A celebrity with 30 million followers alone would be 30,000,000 writes, 150 seconds of all that fan-out."
+
+[pattern]
+why = "Feeds are read 20 times more often than posts are written, and a read must be fast. So the work moves to the write: every feed is built ahead and kept in a cache, and a read is one lookup."
+
+[entities]
+post = "What someone wrote: text, a link to the photo, who and when"
+follow = "One person follows another: the edge of the graph"
+user = "An account; the number of followers says if it is a celebrity"
+
+[api]
+follow = "POST makes a new follow. Who follows comes from the token: in the body, anyone could make anyone follow anybody."
+post = "POST makes a post and answers 201 with its id. Photos go up first, straight to storage, and the post only names them."
+feed = "GET reads, and a cursor says where the last page ended: the id or time of the last post seen. An offset moves when new posts come in, so the next page repeats posts or skips them."
+rules = "GET reads and changes nothing. The user is in the token, not in the body. A new thing answers 201. Paths are nouns, the method is the verb."
+
+[data]
+why = "Posts are read by author and time: the newest posts of this author. That is a key-value store with a sort key: the author is the key, the posts lie sorted by time inside it. Who follows whom is a small graph that needs both directions, so it lives in SQL with an index each way."
+key = "Partition posts by the author: the newest posts of one author are one read on one node. By the post id, the newest posts of one author would be spread over every node."
+
+[design]
+cdn = "CDN"
+media = "Photo storage"
+app = "Feed service"
+cache = "Feed lists"
+q = "Fan-out queue"
+fan = "Fan-out workers"
+db = "Posts"
+graph = "Follow graph"
+post = "A new post: the service stores it and puts a job in the queue. A worker reads the author's followers and adds the post id to the front of each follower's list."
+read = "A feed: the service reads the person's list from the cache, adds the newest posts of the few celebrities they follow, and fetches the posts themselves by id."
+photo = "A photo: the phone takes it from the nearest CDN edge, and only a miss goes to the storage."
+why = "The service keeps nothing in memory, so any copy can answer. The queue lets a burst of posts wait for the workers instead of slowing down the person who posts."
+
+[deep.fan-out]
+why = "Pushing a post into every follower's list makes a read one lookup. But a celebrity with 30 million followers would cost 30 million writes per post. So accounts above about 100,000 followers are not pushed: when a person opens the feed, the service takes the newest posts of the few celebrities they follow and merges them in."
+[deep.consistency]
+why = "A post that reaches a follower 5 seconds late hurts nobody. So fan-out runs in the background through a queue, and only the author's own feed shows the post at once, read from the posts store."
+[deep.partition]
+why = "A feed list is read whole, and only by its owner. Keyed by the user id, one feed is one read on one cache node, and adding nodes spreads people evenly."
+
+[swap.order]
+from = "newest first"
+to = "best first, ranked for each person"
+why = "It holds. The lists still collect the candidates; add a ranking step that scores the last few hundred of them on read. The cursor then points into the ranked page, not into time."
+
+[talk.pattern]
+q = "Why build the feed ahead instead of on every read?"
+a = "A feed is read 20 times for every post written, and a read must be under 200 ms. Built on read, every open would ask hundreds of authors for their posts; built ahead, it is one cache lookup."
+[talk.scale-up]
+q = "The number of people grows ten times. What gives first?"
+a = "The fan-out writes, 2 million a second. Add workers and cache nodes, lower the celebrity threshold so fewer posts are pushed, and stop pushing to people who have not opened the app for a month: build their feed when they come back."
+[talk.trade-off]
+q = "Fan-out on write or on read?"
+a = "On write makes reads cheap but costs a write per follower, which breaks on celebrities. On read costs nothing on write but makes every open gather posts from everyone you follow. A mix pushes ordinary authors and pulls the few huge ones."
+[talk.failure]
+q = "A feed cache node is lost. What happens?"
+a = "The lists on it are gone, but they are built from posts and follows, so nothing is lost. The service builds a missing feed on read from the graph and the posts store, a slower first page, and puts it back in the cache."

@@ -1,0 +1,188 @@
+# The words of the building blocks. Ids: kb/blocks.toml.
+# when = the signal in a task that points to this block and to no other.
+
+[client]
+name = "Client"
+what = "The app or browser in the user's hands: it sends requests and shows the answers."
+when = "A person taps a button or opens a page on a phone or a laptop."
+cost = "You do not control it: old app versions stay in use for years, so the API has to stay backward compatible."
+
+[push]
+name = "Push provider"
+what = "APNs, FCM, SMS or email providers: they reach a device even when the app is closed."
+when = "The user must learn about something while the app is closed: a phone alert, a text or an email."
+cost = "It is someone else's system: it has rate limits, drops messages and can take minutes, so keep your own record of what was sent."
+
+[dns]
+name = "DNS"
+what = "Turns a name like example.com into the address of a server or a region."
+when = "Users in several countries should land on the nearest data center, or a whole region must be taken out."
+cost = "Answers are cached for their TTL, so a change takes minutes to reach everyone."
+
+[cdn]
+name = "CDN"
+what = "Servers close to users that keep copies of static files and popular responses."
+when = "The same images, videos or scripts are downloaded by millions of users far from your servers."
+cost = "You pay per GB served, and a changed file stays old at the edge until its TTL runs out or you purge it."
+
+[lb]
+name = "Load balancer"
+what = "Spreads requests across many copies of a service and stops sending to copies that are down."
+when = "One service gets more requests than one server can take, so it runs as many copies."
+cost = "One more hop of about 1 ms, and it needs a second copy itself, or it becomes the single point that takes everything down."
+
+[gateway]
+name = "API gateway"
+what = "One door in front of many services: it checks the token, applies limits and routes by path."
+when = "Many services sit behind one public API, and each of them should not check auth on its own."
+cost = "Every request pays an extra hop, and one bad config there breaks every service at once."
+
+[ws]
+name = "WebSocket gateway"
+what = "Holds open connections to clients, so the server can send them a message at any moment."
+when = "The server must reach an online user the instant something happens, like a new chat message, without the client asking."
+cost = "Connections hold state: you must know which gateway holds which user, and a restart drops thousands of connections at once."
+
+[service]
+name = "Service"
+what = "Stateless code that runs the logic of a request: checks, computes, reads and writes the stores."
+when = "The user waits for the answer, so the logic has to run inside the request."
+cost = "Every extra service is one more thing to deploy, watch and call over the network; keep it stateless or it cannot grow by copies."
+
+[worker]
+name = "Worker"
+what = "Takes jobs from a queue and does them away from the user's request."
+when = "The work is slow or heavy, like turning a video into five sizes, and the user should not wait for it."
+cost = "The result comes later, and a job can fail halfway and run again, so every job must be safe to repeat."
+
+[scheduler]
+name = "Scheduler"
+what = "Starts jobs at a set time or on a repeat, like cron for many machines."
+when = "Something must happen at a given time: a reminder at 9:00, a report every night."
+cost = "Two running copies fire a job twice, none fires it never: it needs a leader or a lock."
+
+[stream]
+name = "Stream processor"
+what = "Reads an endless flow of events and keeps counts over windows of time: Flink, Kafka Streams."
+when = "Numbers must stay current over a flow of events: top songs of the last 5 minutes, clicks per minute."
+cost = "Late events and restarts make windows hard: you need checkpoints and a rule for how late is too late."
+
+[limiter]
+name = "Rate limiter"
+what = "Counts requests per user or key and turns away those over the limit, usually with 429."
+when = "The task caps how often one user or key may call: 100 requests a minute."
+cost = "It sits on every request: a shared counter adds about 1 ms, and when it fails you choose to let everyone in or no one."
+
+[idgen]
+name = "ID generator"
+what = "Hands out unique IDs on many machines at once, without them asking each other every time."
+when = "Many servers create records at the same moment, and each record needs a short unique ID, often sorted by time."
+cost = "Clocks drift and machines restart, so it can repeat IDs unless ranges or machine numbers are handed out with care."
+
+[sql]
+name = "Relational database"
+what = "Tables with joins and transactions: Postgres, MySQL."
+when = "Records relate to each other, and some changes must happen together or not at all, like money moving between two accounts."
+cost = "One primary takes all writes, a few thousand a second; past that you shard by hand and lose joins across shards."
+
+[kv]
+name = "Key-value store"
+what = "Finds a value by its key and little else: DynamoDB, Redis with persistence."
+when = "Every read is a lookup by one known key, with no joins and no ranges."
+cost = "Reading by any other field needs a second table or index, and it does not join."
+
+[wide]
+name = "Wide-column store"
+what = "Rows grouped by a partition key and sorted inside it: Cassandra, Bigtable."
+when = "A huge flow of writes, read back in order under one key, like the messages of one chat by time."
+cost = "Tables are built around the queries: a new query often means a new copy of the data. Reads are eventually consistent by default."
+
+[blob]
+name = "Object storage"
+what = "Keeps large files by name, cheap and almost never lost: S3, GCS."
+when = "The data is files: photos, videos, documents, backups, from KB to GB each."
+cost = "A read takes 10 to 100 ms, and a file is replaced whole, never changed in the middle."
+
+[cache]
+name = "Cache"
+what = "Keeps hot data in memory so most reads skip the database: Redis, Memcached."
+when = "The same records are read again and again, far more often than they change."
+cost = "Data can be stale, memory costs about 10 times more than disk, and when the cache dies the database takes the full load."
+
+[search]
+name = "Search index"
+what = "An inverted index that finds documents by the words in them: Elasticsearch, OpenSearch."
+when = "Users type free text and expect matches by words, with typos and ranking."
+cost = "It is a second copy of the data, seconds behind the main store, and must be rebuilt from it when it breaks."
+
+[olap]
+name = "Analytics store"
+what = "Keeps data by column, so it can sum billions of rows in seconds: ClickHouse, Druid."
+when = "Dashboards group and sum billions of events by day, country or type."
+cost = "Slow at reading or changing one row, and data usually arrives in batches with a delay."
+
+[queue]
+name = "Message queue"
+what = "Holds jobs until a worker takes one; each job goes to one worker: SQS, RabbitMQ."
+when = "Work is handed from the request to a worker and must be done once, even if the worker is slow or down for a while."
+cost = "A message can come twice or out of order, and a growing queue hides a problem until users notice."
+
+[pubsub]
+name = "Pub/sub"
+what = "Sends every message on a topic to everyone subscribed to it, right now: Redis pub/sub, SNS."
+when = "One event must reach many listening servers at once, like a chat message going to every gateway that holds a member."
+cost = "Usually nothing is stored: a listener that is down at that moment misses the message."
+
+[log]
+name = "Event log"
+what = "An append-only log split into partitions, read by offset and kept for days: Kafka."
+when = "Several consumers read the same events, each at its own pace, and must be able to read them again from a point in the past."
+cost = "Order holds only inside a partition, the number of partitions caps how many consumers read in parallel, and running it takes work."
+
+[replica]
+name = "Replica"
+what = "A copy of a database that follows the primary and serves reads."
+when = "Reads outgrow one database node while writes still fit on it."
+cost = "A replica lags from milliseconds to seconds, so a user may not see what they just wrote."
+
+[shard]
+name = "Sharding"
+what = "Splits the data across nodes by a key, so each node holds one part."
+when = "Writes or data size outgrow one node: terabytes, or tens of thousands of writes a second."
+cost = "Queries across shards are slow, a bad key makes one shard hot, and moving data later is painful."
+
+[hashring]
+name = "Consistent hashing"
+what = "Puts keys and nodes on a ring, so adding a node moves only a small share of the keys."
+when = "Nodes are added and removed often, and a change of one node must not move every key."
+cost = "Without virtual nodes the load is uneven, and the client or router needs to know the ring."
+
+[geoindex]
+name = "Geo index"
+what = "Splits the map into cells, a geohash or a quadtree, so \"what is near me\" becomes a lookup of a few cells."
+when = "The task asks for things near a point on a map: drivers within 2 km, restaurants around me."
+cost = "A point near a cell's edge needs the neighbor cells too, and moving points mean constant updates."
+
+[bloom]
+name = "Bloom filter"
+what = "A small bit array that answers \"surely not seen\" or \"maybe seen\"."
+when = "You must check whether an item was already seen among billions, and a rare false yes is fine."
+cost = "It says yes by mistake, about 1% at 10 bits per item, and a plain one cannot forget an item."
+
+[sketch]
+name = "Sketch"
+what = "Count-min sketch or HyperLogLog: counts and unique counts in a few KB, with a small error."
+when = "You count over a huge stream and about 1% error is fine: unique visitors, top searches."
+cost = "The answer is close, never exact, so it does not fit money or anything a user checks by hand."
+
+[lock]
+name = "Distributed lock"
+what = "Lets only one process at a time own a resource, for a lease of limited time."
+when = "Two machines must never do the same thing at once: run the same job, change the same record."
+cost = "A slow holder can outlive its lease, so writes need a fencing token, and everyone else waits."
+
+[idemkey]
+name = "Idempotency key"
+what = "A key the client sends with a request, so a repeat of it gets the same answer and is not done twice."
+when = "The client retries after a timeout, and doing the request twice does real harm, like charging a card twice."
+cost = "The server keeps keys and results for hours or days and checks them on every request."

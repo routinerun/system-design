@@ -1,0 +1,49 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/file-sync.toml.
+level = "medium"
+main = "files"
+also = ["live"]
+sites = { hello = "dropbox" }
+blocks = ["client", "service", "sql", "blob", "pubsub", "ws", "shard", "idemkey"]
+terms = ["functional", "out-of-scope", "napkin", "qps", "durability", "rest", "presigned-url", "strong-consistency", "eventual-consistency", "partition-key", "idempotency", "fan-out"]
+numbers = ["seconds-day", "row-size", "sql-rps"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "commits", answer = 2000, unit = "rps" },
+  { id = "bytes", answer = 200, unit = "TB" },
+  { id = "upload", answer = 1600, unit = "s" },
+]
+
+reqs = { core = ["upload", "sync", "share"], out = ["editing", "search", "history"] }
+
+entities = [
+  { id = "file", fields = ["id", "space_id", "path", "version", "chunk_hashes", "updated_at"] },
+  { id = "chunk", fields = ["hash", "size", "blob_key", "refs"] },
+  { id = "change", fields = ["space_id", "seq", "file_id", "version"] },
+  { id = "share", fields = ["space_id", "user_id", "role"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "upload", right = "POST /uploads {path, size, chunk_hashes, base_version} → 201 {upload_id, urls of missing chunks}", wrong = ["GET /uploads/new?path=…&size=… → 200 {upload_id}", "POST /uploads {path, size, chunk_hashes, user_id} → 201 {upload_id}", "POST /startUpload {path, size, chunk_hashes} → 201 {upload_id}"] },
+  { req = "sync", right = "GET /spaces/{id}/changes?cursor=… → 200 {changes, next_cursor}", wrong = ["GET /spaces/{id}/changes?cursor=…&user_id=… → 200 {changes}", "GET /spaces/{id}/changes?cursor=… → 201 {changes}", "POST /spaces/{id}/getChanges {cursor} → 200 {changes}"] },
+  { req = "share", right = "POST /spaces/{id}/shares {email, role} → 201", wrong = ["GET /spaces/{id}/shares?email=…&role=edit → 200", "POST /spaces/{id}/shares {email, role, owner_id} → 201", "POST /shareFolder {space_id, email} → 201"] },
+]
+
+data = { store = "sql", key = "space_id", stores = ["sql", "kv", "blob", "search"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["app", "service", 1, 0], ["meta", "sql", 2, 0], ["files", "blob", 1, 2], ["bus", "pubsub", 3, 0], ["notify", "ws", 2, 1]]
+edges = [["client", "app"], ["app", "meta"], ["client", "files"], ["app", "bus"], ["bus", "notify"], ["notify", "client"]]
+paths = { upload = ["client", "app", "meta", "files"], sync = ["app", "meta", "bus", "notify", "client", "files"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { upload = "chunked", consistency = "strong", dedup = "set" }
+levels = { upload = "mid", consistency = "senior", dedup = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+live = { holds = false }
+big = { holds = true }

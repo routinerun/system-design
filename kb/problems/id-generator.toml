@@ -1,0 +1,44 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/id-generator.toml.
+level = "easy"
+main = "writes"
+also = []
+sites = {}
+blocks = ["client", "lb", "service", "idgen", "kv", "lock"]
+terms = ["functional", "out-of-scope", "qps", "napkin", "rest", "stateless", "spof", "horizontal", "strong-consistency", "partition-key", "hot-key", "trade-off"]
+numbers = ["seconds-day", "id-size", "dc-round-trip"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "rate", answer = 100000, unit = "rps" },
+  { id = "per-machine", answer = 4000000, unit = "rps" },
+  { id = "lifetime", answer = 2000000000, unit = "s" },
+]
+
+reqs = { core = ["unique", "fast", "survive"], out = ["strict-order", "hide-count", "short"] }
+
+entities = [
+  { id = "id", fields = ["time_ms", "machine", "sequence"] },
+  { id = "lease", fields = ["machine", "host", "expires_at"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "unique", right = "POST /ids {count} → 200 {ids}", wrong = ["GET /ids?count=100 → 200 {ids}", "POST /ids {count, machine} → 200 {ids}", "POST /ids/next {count} → 200 {ids}"] },
+]
+
+data = { store = "kv", key = "machine", stores = ["kv", "sql", "cache", "blob"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["idgen", "idgen", 2, 0], ["db", "kv", 3, 1]]
+edges = [["client", "lb"], ["lb", "app"], ["app", "idgen"], ["app", "db"]]
+paths = { ids = ["client", "lb", "app", "idgen"], start = ["app", "db"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { id = "snowflake", consistency = "strong" }
+levels = { id = "mid", consistency = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+strict = { holds = false }

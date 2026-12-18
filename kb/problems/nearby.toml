@@ -1,0 +1,45 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/nearby.toml.
+level = "medium"
+main = "nearby"
+also = ["reads"]
+sites = { hello = "yelp" }
+blocks = ["client", "lb", "service", "geoindex", "cache", "sql", "wide", "replica", "shard"]
+terms = ["functional", "out-of-scope", "read-write-ratio", "qps", "peak", "napkin", "rest", "pagination", "partition-key", "denormalize", "hot-key", "ttl", "hit-ratio", "eventual-consistency"]
+numbers = ["seconds-day", "row-size", "sql-rps", "redis-rps"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "searches", answer = 5000, unit = "rps" },
+  { id = "places", answer = 100, unit = "GB" },
+  { id = "index", answer = 2, unit = "GB" },
+]
+
+reqs = { core = ["search", "filter", "review"], out = ["booking", "directions", "personal"] }
+
+entities = [
+  { id = "place", fields = ["id", "name", "kind", "lat", "lng", "geohash", "stars_sum", "reviews_count"] },
+  { id = "review", fields = ["place_id", "user_id", "stars", "text", "created_at"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "search", right = "GET /places?lat=…&lng=…&radius=2km&kind=cafe&sort=rating&cursor=… → 200 {places, next}", wrong = ["GET /places?lat=…&lng=…&radius=2km → 201 {places}", "GET /places?lat=…&lng=…&radius=2km&user_id=… → 200 {places}", "GET /searchNearby?lat=…&lng=…&radius=2km → 200 {places}"] },
+  { req = "review", right = "POST /places/{id}/reviews {stars, text} → 201 {review_id}", wrong = ["GET /places/{id}/reviews?stars=5&text=… → 200", "POST /places/{id}/reviews {stars, text, user_id} → 201 {review_id}", "POST /places/{id}/addReview {stars, text} → 201 {review_id}"] },
+]
+
+data = { store = "sql", key = "geohash", stores = ["sql", "kv", "search", "blob"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["geo", "geoindex", 3, 1], ["cache", "cache", 3, 0], ["places", "sql", 4, 1], ["reviews", "service", 2, 2], ["rdb", "wide", 3, 2]]
+edges = [["client", "lb"], ["lb", "app"], ["app", "cache"], ["app", "geo"], ["geo", "places"], ["lb", "reviews"], ["reviews", "rdb"], ["reviews", "places"]]
+paths = { search = ["client", "lb", "app", "cache", "geo", "places"], review = ["client", "lb", "reviews", "rdb", "places"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { geo = "geohash", cache-write = "aside", partition = "by-place" }
+levels = { geo = "mid", cache-write = "senior", partition = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+moving = { holds = false }

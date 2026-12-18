@@ -1,0 +1,167 @@
+# The words of the page. The words of the shared engine (check, copy, sync) are in core/lang; any of them can be said here differently.
+
+[page]
+title = "System Design, step by step | Routine Run"
+description = "12 system design interview problems, from a URL shortener to ride sharing. Ten steps each, from the requirements to the interview questions. What you know comes back as a question."
+
+[nav]
+label = "Sections"
+learn = "Learn"
+check = "Check"
+blocks = "Blocks"
+terms = "Terms"
+numbers = "Numbers"
+patterns = "Patterns"
+
+[foot]
+up = "All sections"
+lang = "Language"
+theme = "Light or dark"
+code = "The code is open on GitHub"
+method = "Built on the Routine Run method: one step at a time, what you know folds away, your head is for decisions."
+own = "Every statement and explanation here is our own. Where else to read about a problem is linked on its page."
+
+[learn]
+intro = "Twelve problems that interviews ask in 2025 and 2026, from simple to hard. Every problem goes through the same ten steps, the way a good answer goes at an interview. Mark what you know: it folds away here and in the next problems, and comes back as a question in 1, 3, 7, 16, 35 and 90 days."
+path = "The path"
+pathnote = "From simple to complex, the patterns take turns. Start from the first thing you do not know yet."
+go = "Go on learning"
+start = "Start learning"
+passed = "passed"
+steps = "{n} of {all} steps"
+met = "Passed {n} of {all}"
+next = "Next step"
+nextproblem = "Next problem"
+done = "Every step of this problem is marked. It comes back in the check."
+open = "Open"
+
+[level]
+easy = "easy"
+medium = "medium"
+hard = "hard"
+mid = "mid"
+senior = "senior"
+staff = "staff"
+note = "From this level an interviewer expects it without a hint."
+
+[problem]
+also = "Read elsewhere"
+pattern = "Pattern"
+steps = "Steps"
+statement = "The task"
+marked = "The marked words answer this step."
+nomarks = "No words of the task answer this step directly."
+
+[step.blocks]
+name = "Blocks"
+ask = "Which building blocks does it need?"
+[step.terms]
+name = "Terms"
+ask = "Which words will you hear?"
+[step.reqs]
+name = "Requirements"
+ask = "What exactly do we build?"
+how = "Name three things the product must do, as a user would say them. Then say out loud what you leave out: accounts, analytics, admin pages. An interviewer wants to see you choose, not list everything."
+[step.scale]
+name = "Scale"
+ask = "How big is it?"
+how = "Count only what changes a choice. Users a day times actions each, divided by 10⁵ seconds, gives requests a second; the peak is 2 to 10 times more. Then the ratio of reads to writes, and how much to keep over years."
+[step.pattern]
+name = "Pattern"
+ask = "Which pattern is it?"
+how = "Find the words that say where the load or the risk is: reads over writes, live updates, one seat for many buyers, large files, long work, places nearby, a flow of events. The strongest one is the pattern, the rest are deep dives."
+[step.api]
+name = "API"
+ask = "What are the entities and the calls?"
+how = "Write the 3 to 5 things the system keeps, then one call for every requirement. GET reads, POST makes, PUT and PATCH change, DELETE removes. The user comes from the token, never from the body. Lists go page by page with a cursor."
+[step.data]
+name = "Data"
+ask = "Where does the data live, under which key?"
+how = "Look at how data is read. One lookup by an id: key-value. Joins and transactions: SQL. A lot of writes in time order: wide-column. Files: object storage. Then pick the key that every request knows: it decides which node answers."
+[step.design]
+name = "Design"
+ask = "How does a request go?"
+how = "Draw the simplest design that meets every call, then walk each request through it in order. Keep services stateless so any copy can answer."
+[step.deep]
+name = "Deep dive"
+ask = "Which choices make it work at scale?"
+how = "Take the non-functional requirements one by one and find where the design breaks. Each break is a choice with two or three answers: say them, pick one, and say what it costs."
+[step.talk]
+name = "Interview"
+ask = "What will the interviewer ask?"
+
+[how]
+title = "How to do this step in any problem"
+
+[frame]
+title = "The frame of {name}"
+note = "Every problem of this pattern has these blocks. Learn them once, and on the diagrams they turn grey."
+
+[blocks]
+title = "Building blocks"
+lead = "Everything a design is made of, from the load balancer to a Bloom filter. Every block says when to take it and what it costs."
+when = "When to take it:"
+cost = "What it costs:"
+in = "In the problems:"
+kinds = { edge = "The user's side", net = "On the way", run = "Runs code", store = "Keeps data", flow = "Carries messages", idea = "Ideas inside a block" }
+
+[terms]
+title = "Terms"
+lead = "The words an interviewer says, with an example on numbers. Grouped by the step where you first need them."
+
+[numbers]
+title = "Numbers"
+lead = "Rounded the way an interview rounds them. They are enough to count on a napkin."
+
+[patterns]
+title = "Patterns"
+lead = "Nine shapes most designs come down to. Each has a frame of blocks that repeats from problem to problem."
+signs = "The words that point to it:"
+why = "Why it works:"
+
+[units]
+s = "s"
+ms = "ms"
+us = "µs"
+ns = "ns"
+rps = "req/s"
+B = "B"
+KB = "KB"
+MB = "MB"
+GB = "GB"
+TB = "TB"
+
+[own]
+reqs = "In scope"
+out = "Out of scope"
+entities = "Entities"
+calls = "Calls"
+store = "Store"
+key = "Key"
+answer = "Answer"
+paths = "The way of a request"
+chosen = "Chosen"
+holds = "The design holds"
+breaks = "The design breaks"
+swaps = "What if a word changes?"
+estimates = "On a napkin"
+
+[ask]
+block = "When do you take it?"
+term = "What does it mean?"
+number = "How much is it, rounded?"
+how = "How do you do this step in any problem?"
+pattern = "What does this pattern do?"
+signs = "Which words of a task point to it?"
+frame = "Which block stands here?"
+knob = "Which choice fits?"
+reqs = "Which of these is out of scope?"
+scale = "Count it"
+pick = "Which pattern is it?"
+api = "Which call is right?"
+store = "Where does the data live?"
+key = "What is the partition key?"
+hole = "Which block goes in the gap?"
+path = "Put the way of a request in order"
+talk = "Which answer is about this problem?"
+swap = "Does the design hold?"

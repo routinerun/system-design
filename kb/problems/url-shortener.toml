@@ -1,0 +1,45 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/url-shortener.toml.
+level = "easy"
+main = "reads"
+also = []
+sites = { hello = "bitly", primer = "pastebin" }
+blocks = ["client", "lb", "service", "idgen", "cache", "kv", "replica"]
+terms = ["functional", "out-of-scope", "read-write-ratio", "qps", "p99", "napkin", "rest", "partition-key", "stateless", "hit-ratio", "ttl"]
+numbers = ["seconds-day", "redis-rps", "row-size"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "writes", answer = 40, unit = "rps" },
+  { id = "reads", answer = 4000, unit = "rps" },
+  { id = "storage", answer = 3, unit = "TB" },
+]
+
+reqs = { core = ["shorten", "redirect", "alias"], out = ["dashboard", "accounts", "edit"] }
+
+entities = [
+  { id = "link", fields = ["code", "long_url", "owner_id", "created_at"] },
+  { id = "user", fields = ["id", "email"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "shorten", right = "POST /links {long_url, alias?} → 201 {short_url}", wrong = ["GET /links?long_url=… → 200 {short_url}", "POST /links {long_url, user_id} → 201 {short_url}", "PUT /links/{long_url} → 200"] },
+  { req = "redirect", right = "GET /{code} → 302 Location: long_url", wrong = ["GET /{code} → 200 {long_url}", "POST /redirect {code} → 302", "GET /resolve?code=… → 200 {long_url}"] },
+]
+
+data = { store = "kv", key = "code", stores = ["kv", "sql", "search", "blob"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["idgen", "idgen", 2, 0], ["cache", "cache", 3, 0], ["db", "kv", 3, 2]]
+edges = [["client", "lb"], ["lb", "app"], ["app", "idgen"], ["app", "cache"], ["app", "db"]]
+paths = { write = ["client", "lb", "app", "idgen", "db"], read = ["client", "lb", "app", "cache", "db"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { id = "counter", redirect = "temporary", cache-write = "aside" }
+levels = { id = "mid", redirect = "mid", cache-write = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+forever = { holds = true }

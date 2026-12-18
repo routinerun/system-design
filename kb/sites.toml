@@ -1,0 +1,3 @@
+# Where else a problem is taken apart. {slug} is the problem's own slug on that site, from kb/problems/<id>.toml [sites].
+hello = { name = "Hello Interview", url = "https://www.hellointerview.com/learn/system-design/problem-breakdowns/{slug}" }
+primer = { name = "System Design Primer", url = "https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/{slug}/README.md" }

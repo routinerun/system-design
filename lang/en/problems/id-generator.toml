@@ -1,0 +1,65 @@
+# The words of one problem. The statement is our own. {key:words} marks the words that answer a step:
+#   req = a requirement, scale = a number of the scale, p = the pattern, k-<knob> = sets a knob of the deep dive, s-<swap> = a word that can change
+title = "Unique ID generator"
+text = "Many services write new rows all day: orders, messages, payments. Build a service that hands them {req:unique 64-bit IDs}, with no single database counting. An ID made later should {k-id:sort roughly after one made earlier}, though {s-strict:a few milliseconds out of order between machines is fine}. {scale:Up to 1,000 machines} hand out {scale:10 billion IDs a day}, and {p:every new row waits for its ID}, so {req:an ID must come back in about a millisecond}. {req:If one machine dies, the others keep handing out IDs}, and {k-consistency:two machines must never give out the same ID}."
+
+[reqs]
+unique = "Hand out 64-bit IDs that never repeat"
+fast = "Answer in about a millisecond, so a write does not wait"
+survive = "Keep working when any one machine dies"
+strict-order = "Every ID larger than the one before, across all machines"
+hide-count = "IDs that do not show how many rows we make"
+short = "Short codes for people to type"
+why = "The product is an ID that is unique, quick to get and always available. Strict global order, hiding our volume and short human codes are real asks, but each one changes the design, so name them and leave them."
+
+[scale]
+rate = "10 billion IDs a day. How many a second?"
+per-machine = "The sequence part has 12 bits and starts over every millisecond. How many IDs a second can one machine give?"
+lifetime = "The time part has 41 bits of milliseconds. How many seconds does it last?"
+why = "10,000,000,000 / 10⁵ seconds = 100,000 IDs a second, maybe 300,000 at the peak. 12 bits are 4,096 IDs in one millisecond, × 1,000 = about 4 million a second for one machine, so the sequence is never the limit. 2⁴¹ ms ≈ 2.2·10¹² ms ≈ 2·10⁹ s; / 10⁵ seconds a day = 2·10⁴ days, about 60 years (69 counted exactly). Count the time from our own start date, not from 1970, and it lasts a lifetime."
+
+[pattern]
+why = "Every write in the company asks for an ID first, so the generator sits on the write path of everything. It must not add a trip to a shared counter: each machine makes IDs from its own clock and its own number."
+
+[entities]
+id = "64 bits: one unused sign bit, 41 bits of time in ms, 10 bits of machine number, 12 bits of sequence"
+lease = "Which host holds which machine number, and until when"
+
+[api]
+unique = "POST, because every call takes new IDs and changes the sequence. A batch of 100 at once saves 99 round trips. The machine number is the server's own business, never the caller's."
+rules = "GET reads and changes nothing: a cache on the way could hand two callers the same IDs. The server knows its machine number, the caller does not send it. No verbs in the path."
+
+[data]
+why = "IDs themselves are never stored here. The only state is which copy holds which machine number: about 1,000 small rows, written at start and renewed every few seconds. It needs a key-value store that agrees on every write, like etcd or ZooKeeper."
+key = "Key by the machine number: taking one is a write that must fail if somebody holds it already."
+
+[design]
+app = "ID service"
+idgen = "Time + machine + sequence"
+db = "Machine numbers"
+ids = "A call: any copy of the service reads its clock, adds its machine number and the next sequence, and answers. Nothing leaves the machine."
+start = "A copy starts: it takes a free machine number with a lease and renews it while it runs."
+why = "Every copy has its own machine number, so any copy can answer and the balancer may send a call anywhere. The store of numbers is touched at start and on renewal only, never on a call: if it is down for a minute, IDs still flow."
+
+[deep.id]
+why = "Snowflake puts time in the top 41 bits, so sorting by ID sorts by time. 10 bits name up to 1,024 machines, 12 bits count 4,096 IDs in one millisecond. A database counter is one machine everyone waits on, and a UUID is 128 bits and random, so it does not fit 64 bits and scatters a B-tree index."
+[deep.consistency]
+why = "Two copies with the same machine number make the same IDs in the same millisecond. So numbers come from a store that agrees on every write, with a lease: a copy that cannot renew its lease stops answering before the number goes to somebody else."
+
+[swap.strict]
+from = "a few milliseconds out of order between machines is fine"
+to = "every ID must be larger than the one before, across all machines"
+why = "It breaks. Clocks on different machines never agree to the millisecond, so a strict order needs one counter that everyone asks, kept safe by consensus. The per-machine layout goes, and every ID costs a round trip."
+
+[talk.pattern]
+q = "Why is an ID generator a write-path problem?"
+a = "Every write in the company needs an ID before it can be stored. So the generator must be as fast and as available as the writes themselves: no shared counter on the way, only the local clock and a machine number."
+[talk.scale-up]
+q = "IDs grow ten times, to a million a second. What changes?"
+a = "Not the generator: a million a second over 1,000 machines is 1,000 each, far below the 4 million one machine can make. The tables keyed by these IDs change: new IDs are all close, so split rows by a hash of the ID, not by ID range, or the newest shard takes every write."
+[talk.trade-off]
+q = "Snowflake, UUID or a database counter?"
+a = "A counter is short and strictly ordered, but one database is a single point everyone waits on. A UUID needs no coordination, but is 128 bits and random. Snowflake fits 64 bits and sorts by time, paying with order only to the millisecond and trust in clocks."
+[talk.failure]
+q = "A machine's clock jumps back 2 seconds. What happens?"
+a = "Its time is now older than the last ID it gave, so it could repeat an ID. The generator remembers the last time it used: a small step back it waits out, a large one makes it stop answering, and the balancer sends calls to the other machines."

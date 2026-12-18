@@ -1,0 +1,74 @@
+# The words of one problem. The statement is our own. {key:words} marks the words that answer a step:
+#   req = a requirement, scale = a number of the scale, p = the pattern, k-<knob> = sets a knob of the deep dive, s-<swap> = a word that can change
+title = "Web crawler"
+text = "Build a crawler for a search team that {req:fetches pages from the open web and stores them}: {scale:a billion pages a month}, {scale:about 100 KB each}. {req:Every page brings links, and new addresses join the list}. The crawler must {req:obey robots.txt} and {k-partition:send no site more than one request a second}. It must {k-dedup:never fetch an address it has already fetched}, though missing a tiny share of new pages is fine, and the same text under two addresses is stored once. {p:Billions of addresses wait their turn for a few hundred fetchers}, and {k-delivery:a fetcher can die mid-page without losing its addresses}. {s-once:Each page is fetched once}."
+
+[reqs]
+fetch = "Fetch pages from the web and store what came back"
+discover = "Take the links out of every page and add the new addresses to the list"
+polite = "Obey robots.txt and keep to one request a second per site"
+index = "Build the search index and rank pages"
+render = "Run the JavaScript of a page to see what it draws"
+login = "Fetch pages behind a sign-in"
+why = "Fetch, find more, stay polite: that is the crawler. The index and the ranking belong to the search team, and running JavaScript or signing in are crawlers of their own, so name them and leave them."
+
+[scale]
+fetches = "A billion pages a month. How many pages a second?"
+pages = "Each page is about 100 KB. How much comes in a month?"
+filter = "The filter of seen addresses must know 10 billion of them, at about 10 bits each for 1% false answers. How much memory?"
+why = "10⁹ / 30 days / 10⁵ seconds ≈ 330, and with a real day of 86,400 seconds closer to 400 pages a second. Pages: 10⁹ × 100 KB = 10¹⁴ B = 100 TB a month into blob storage, about a quarter of that compressed. The filter: 10¹⁰ × 10 bits = 10¹¹ bits ≈ 12 GB, it fits in the memory of one machine."
+
+[pattern]
+why = "Nobody waits for a page: the work is a list of billions of addresses, done at the pace sites allow. A queue holds the list, fetchers take from it at their own speed, and more fetchers mean more pages a second, as long as each site stays at its limit."
+
+[entities]
+url = "An address: its hash, the host, when it was fetched and the hash of what came back"
+page = "The body of a page in blob storage, named by the hash of its content"
+host = "A site: its robots.txt rules, its IP address and the earliest moment it may be asked again"
+
+[api]
+discover = "POST, because it adds seed addresses to a crawl. 202, because nothing is fetched yet: the addresses only joined the queue. The operator comes from the token."
+fetch = "GET, because it only reads the counters of a crawl. 200, because the answer is ready now."
+rules = "GET reads and changes nothing. The user is in the token, not in the request. A status code says what happened: 202 means accepted for later. The path names things, not actions."
+
+[data]
+why = "Pages are written once, read whole by the search team, and take 100 TB a month: that is blob storage. Each object is named by the hash of its content, so the same text under two addresses lands on one key and is kept once."
+key = "The content hash is the key: two addresses with the same text get the same name, and the second write is free. Named by the address, every copy of a mirrored page would be stored again."
+
+[design]
+app = "Crawl control"
+q = "URL frontier"
+work = "Fetchers"
+seen = "Seen addresses"
+robots = "robots.txt rules"
+dns = "DNS with a cache"
+pages = "Pages"
+hashes = "Content hashes"
+seed = "A seed: the operator adds addresses, the service puts them into the frontier and answers at once."
+crawl = "A fetch: a fetcher takes the next address of a host that may be asked now, checks its robots.txt rules, resolves the host through the cache, downloads the page, checks the content hash, stores the body, and sends every link through the seen filter back into the frontier."
+why = "The frontier is not one queue: it keeps a queue per host and the moment each host may be asked again, so a fetcher always takes from a host whose second has passed. robots.txt and DNS answers are cached for hours, or every page would cost two more round trips."
+
+[deep.partition]
+why = "Hash the host, not the address, and give each host to one fetcher. That fetcher alone talks to the site, so it keeps the one-second gap and one connection without asking anybody. Hashing the full address would spread one site over all fetchers, and they would hit it at once. With consistent hashing a fetcher that leaves hands over only its own hosts."
+[deep.dedup]
+why = "An exact set of 10 billion addresses at 100 bytes each is 1 TB; a Bloom filter with 1% false answers is 12 GB in memory. It never says 'new' about an address it has seen, so no address is fetched twice. Now and then it says 'seen' about a new one, and 1% of new pages are skipped, which the task allows. Normalize addresses first: lowercase host, no #fragment, no session ids."
+[deep.delivery]
+why = "A fetcher takes an address and acknowledges it only after the page is stored and its links are queued. If the fetcher dies, the address comes back after a timeout and another one takes it: after a crash a page may be fetched twice, rarely. Pages are named by content hash, so the second write changes nothing."
+
+[swap.once]
+from = "Each page is fetched once"
+to = "News pages are fetched again every hour"
+why = "It holds. Keep for each address when it is due next, sooner for pages that changed often before, and a scheduler puts due addresses back into the frontier, past the seen filter. Politeness, storage and dedup of content stay as they are."
+
+[talk.pattern]
+q = "Why a queue and workers here?"
+a = "No user waits for a fetch, and the work is billions of addresses that come in faster than they can be done. A queue holds them, workers take them at the pace sites allow, and the queue absorbs the bursts when a page brings 500 new links."
+[talk.scale-up]
+q = "The goal grows to 10 billion pages a month. What gives first?"
+a = "Bandwidth and DNS: 4,000 pages a second at 100 KB is 400 MB/s, about 3.2 Gbit/s. Add fetchers by host hash, keep a DNS cache on each, and split the seen filter by host hash too, so each fetcher checks its own part."
+[talk.trade-off]
+q = "One site has 50 million pages. Crawl it fast or slow?"
+a = "At one request a second, 50 million pages take 50 million seconds, over a year and a half. Going faster gets the crawler blocked and hurts the site, so keep the pace and choose: fetch the most linked pages first and use its sitemap to find the rest."
+[talk.failure]
+q = "A site links to endless new addresses, a calendar or a session id in every URL. What happens?"
+a = "The frontier fills with one site's addresses, and the seen filter does not help because each is new. Cap the pages per host and the depth of a path, strip session ids when normalizing, and lower a host when its pages keep coming out the same."

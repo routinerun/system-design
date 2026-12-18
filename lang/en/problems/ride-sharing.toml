@@ -1,0 +1,77 @@
+# The words of one problem. The statement is our own. {key:words} marks the words that answer a step:
+#   req = a requirement, scale = a number of the scale, p = the pattern, k-<knob> = sets a knob of the deep dive, s-<swap> = a word that can change
+title = "Ride sharing"
+text = "Build the app where riders {req:ask for a ride} and {req:get a driver} {scale:within a few seconds}. The driver must be {p:the closest free one, a few kilometers around the rider}, and a rider never needs drivers from another city. {scale:A million drivers are online at the peak}, and each {k-geo:sends its new position} {s-ping:every 5 seconds}. A driver {s-pool:takes one ride at a time}, and {k-contention:two riders who ask in the same second must never get the same driver}. Once matched, the rider {req:follows the car on a map} {k-push:live, without refreshing}. There are {scale:20 million rides a day}; prices that rise at busy hours are out of scope."
+
+[reqs]
+request = "A rider asks for a ride from one place to another"
+match = "Give the ride to the nearest free driver, who accepts it"
+track = "Show the rider the car moving on a map until the trip ends"
+surge = "Prices that rise when riders outnumber drivers"
+payments = "Charging the rider and paying the driver"
+why = "Ask, match, follow: that is the ride. Surge pricing and payments are real and large, but they sit beside the core and do not change how a driver is found."
+
+[scale]
+pings = "A million drivers online, each sends a position every 5 seconds. How many position writes a second?"
+rides = "20 million rides a day. How many ride requests a second?"
+index = "The index keeps only the latest position of each online driver, about 100 bytes. How much memory?"
+why = "1,000,000 / 5 s = 200,000 position writes a second: two in-memory nodes at 100,000 each, more with headroom. Rides are rare beside it: 20,000,000 / 10⁵ seconds = 200 a second. 10⁶ drivers × 100 B = 100 MB, it fits in memory many times over. The load is the writes, not the size."
+
+[pattern]
+why = "Every request asks one question: which free drivers are within a few kilometers of this point? That needs an index by place, kept in memory because every position changes every 5 seconds. The rides themselves are ordinary rows."
+
+[entities]
+driver = "A driver who is online: free or busy, where they are, and when that was sent"
+ride = "One trip: who rides, who drives, from where to where, and its status"
+offer = "A ride shown to one driver, valid for a few seconds"
+
+[api]
+request = "POST, because it makes a new ride. 201 with the ride id and the status matching: finding a driver takes a few seconds, and the answer comes over the open connection. The rider comes from the token."
+match = "The driver answers the offer by changing its status. If the hold has expired or the ride went to another driver, the answer is 409 Conflict. The driver comes from the token."
+rules = "GET reads and changes nothing. The user is in the token, not in the body. A status code says what happened. The path names a thing, not a verb."
+
+[data]
+why = "The hot data is the latest position of each driver: written 200,000 times a second, read by place, never joined. That is an in-memory key-value store with geo commands, like Redis. A search engine can find by place too, but every update rewrites a document, which costs far more than one write in memory. Rides go to SQL: 200 a second, and a driver's assignment needs a transaction."
+key = "Key the positions by geohash cell and split the nodes by city, then by a prefix of the geohash: a search reads the rider's cell and its neighbours on one node. A rider near a border asks both nodes."
+
+[design]
+app = "Ride service"
+geo = "Driver positions"
+loc = "Location service"
+ws = "Phone connections"
+bus = "Ride channels"
+hold = "Driver hold"
+rides = "Rides"
+ping = "A position: the driver's phone sends it over its WebSocket, and the location service writes it into the index under the driver's cell."
+request = "A ride: the service saves it, asks the index for free drivers around the pickup, holds the nearest one and sends the offer down the channel to that driver's phone."
+track = "On a trip: each position of the driver is also published to the ride's channel, and the gateway that holds the rider's connection passes it on."
+why = "The ride service and the location service keep nothing in memory, so any copy answers. Phones keep a WebSocket open to a gateway; the channels connect whichever gateway a phone landed on to the service that wants to reach it."
+
+[deep.geo]
+why = "Positions change every 5 seconds, so the index must take updates cheaply. A geohash turns a point into a short string where a shared prefix means nearby: moving a driver is one write under a new cell, and a search reads the rider's cell and its 8 neighbours. A quadtree adapts cells to density, but splitting and merging as 200,000 drivers move every second costs more."
+[deep.contention]
+why = "Two requests may pick the same nearest driver. Before the offer goes out, the service writes a hold on the driver that succeeds only if nobody holds them yet, with a 10 second expiry. A second request skips held drivers. If the driver says no or stays silent, the hold expires by itself, so a crashed server never leaves a driver stuck."
+[deep.push]
+why = "The driver sends positions and receives offers, the rider receives the car's position: traffic goes both ways, all the time. One WebSocket per phone carries both. SSE would do for the rider alone, and polling every few seconds from millions of phones costs a request each time, mostly for nothing."
+
+[swap.ping]
+from = "every 5 seconds"
+to = "every second"
+why = "It holds. Writes grow 5 times, to a million a second: more index nodes per city, and the location service can skip a position that moved less than 20 meters. The rest of the design does not move."
+[swap.pool]
+from = "takes one ride at a time"
+to = "takes several riders who share the car"
+why = "It breaks. A yes-or-no hold on a driver is no longer enough: a car has seats and a route, and a new rider fits only if the detour for the others stays small. Matching becomes route planning over cars already on their way, and the hold is replaced by a count of seats changed in one transaction."
+
+[talk.pattern]
+q = "Why is the core of this a nearby search, and what follows from it?"
+a = "Every request asks which free drivers are within a few kilometers of one point. So the heart is an index by place, held in memory because the positions change every 5 seconds. Rides and payments are ordinary rows around it."
+[talk.scale-up]
+q = "Drivers grow ten times, to 10 million online. What gives first?"
+a = "The writes into the index: 2 million positions a second. Split the index by city and by geohash prefix across more nodes, send positions less often when a car stands still, and keep only the latest position, never a history, in the hot path."
+[talk.trade-off]
+q = "Hold one driver before the offer, or offer three drivers at once and let the first accept win?"
+a = "A hold means one driver sees one offer, simple and fair, but a driver who ignores it costs the rider 10 seconds. Offering three at once matches faster, but two drivers get an offer taken away from under them, and the accept must check the ride's state in a transaction."
+[talk.failure]
+q = "The node with a city's driver positions dies. What happens?"
+a = "Searches in that city find nobody for a moment. Drivers resend their position every 5 seconds, so a replica or a fresh node is full again within seconds: positions are thrown away and come back by themselves. The rides live in SQL and are not touched."

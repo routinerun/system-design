@@ -1,0 +1,45 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/rate-limiter.toml.
+level = "easy"
+main = "stream"
+also = []
+sites = {}
+blocks = ["client", "gateway", "limiter", "cache", "service", "log", "stream", "olap"]
+terms = ["functional", "out-of-scope", "qps", "peak", "napkin", "rest", "stateless", "strong-consistency", "partition-key", "hot-key", "ttl", "trade-off"]
+numbers = ["seconds-day", "redis-rps", "dc-round-trip"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "rate", answer = 40000, unit = "rps" },
+  { id = "memory", answer = 100, unit = "MB" },
+  { id = "delay", answer = 0.5, unit = "ms" },
+]
+
+reqs = { core = ["limit", "retry", "usage"], out = ["ddos", "billing", "rules-ui"] }
+
+entities = [
+  { id = "bucket", fields = ["api_key", "tokens", "refilled_at"] },
+  { id = "plan", fields = ["name", "per_minute", "burst"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "retry", right = "GET /v1/orders, over the limit → 429 Retry-After: 1", wrong = ["GET /v1/orders, over the limit → 200 {error: \"slow down\"}", "GET /v1/orders, over the limit → 503", "GET /v1/orders, over the limit → 403"] },
+  { req = "usage", right = "GET /usage?day=2026-12-18 → 200 {calls}", wrong = ["POST /usage/get {day} → 200 {calls}", "GET /usage?day=2026-12-18&api_key=… → 200 {calls}", "GET /usage?day=2026-12-18 → 201 {calls}"] },
+]
+
+data = { store = "cache", key = "api_key", stores = ["cache", "sql", "olap", "blob"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["app", "gateway", 1, 1], ["limiter", "limiter", 2, 0], ["counters", "cache", 3, 0], ["api", "service", 2, 2], ["log", "log", 2, 1], ["proc", "stream", 3, 1], ["usage", "olap", 4, 1]]
+edges = [["client", "app"], ["app", "limiter"], ["limiter", "counters"], ["app", "api"], ["app", "log"], ["log", "proc"], ["proc", "usage"]]
+paths = { check = ["client", "app", "limiter", "counters", "api"], count = ["app", "log", "proc", "usage"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { limit = "token-bucket", consistency = "strong" }
+levels = { limit = "mid", consistency = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+scope = { holds = true }

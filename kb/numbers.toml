@@ -1,0 +1,15 @@
+# Numbers to know by heart, rounded the way an interview rounds them. Words (name, what): lang/*/numbers.toml.
+# value in unit; the wrong options of a check are value × each of `wrong` (default: 0.01, 0.1, 10, 100, three of them).
+# Units: s, ms, us, ns, rps (requests a second), B, KB, MB, GB.
+seconds-day = { value = 100000, unit = "s" }      # 86,400, rounded to 10⁵
+memory-read = { value = 100, unit = "ns" }
+ssd-read = { value = 100, unit = "us" }
+dc-round-trip = { value = 0.5, unit = "ms" }
+disk-seek = { value = 10, unit = "ms" }
+far-round-trip = { value = 150, unit = "ms" }     # across an ocean and back
+server-rps = { value = 10000, unit = "rps" }      # a plain app server, simple requests
+redis-rps = { value = 100000, unit = "rps" }
+sql-rps = { value = 10000, unit = "rps" }         # simple reads on one node
+id-size = { value = 8, unit = "B" }
+row-size = { value = 1, unit = "KB" }             # a short text row with its fields
+photo-size = { value = 2, unit = "MB" }

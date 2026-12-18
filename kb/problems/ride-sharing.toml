@@ -1,0 +1,47 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/ride-sharing.toml.
+level = "hard"
+main = "nearby"
+also = []
+sites = { hello = "uber" }
+blocks = ["client", "lb", "ws", "service", "geoindex", "kv", "pubsub", "lock", "sql"]
+terms = ["functional", "out-of-scope", "qps", "peak", "napkin", "rest", "partition-key", "stateless", "ttl", "strong-consistency", "trade-off"]
+numbers = ["seconds-day", "redis-rps", "server-rps"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "pings", answer = 200000, unit = "rps" },
+  { id = "rides", answer = 200, unit = "rps" },
+  { id = "index", answer = 100, unit = "MB" },
+]
+
+reqs = { core = ["request", "match", "track"], out = ["surge", "payments"] }
+
+entities = [
+  { id = "driver", fields = ["driver_id", "status", "lat", "lon", "geohash", "updated_at"] },
+  { id = "ride", fields = ["ride_id", "rider_id", "driver_id", "pickup", "dropoff", "status"] },
+  { id = "offer", fields = ["offer_id", "ride_id", "driver_id", "expires_at"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "request", right = "POST /rides {pickup, dropoff} → 201 {ride_id, status: matching}", wrong = ["GET /rides/new?pickup=…&dropoff=… → 201 {ride_id}", "POST /rides {pickup, dropoff, rider_id} → 201 {ride_id}", "POST /rides/request {pickup, dropoff} → 201 {ride_id}"] },
+  { req = "match", right = "PATCH /offers/{offer_id} {status: accepted} → 200 {ride_id}", wrong = ["GET /offers/{offer_id}?status=accepted → 200 {ride_id}", "PATCH /offers/{offer_id} {status: accepted, driver_id} → 200 {ride_id}", "POST /offers/{offer_id}/accept → 200 {ride_id}"] },
+]
+
+data = { store = "kv", key = "geohash", stores = ["kv", "sql", "search", "wide"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["geo", "geoindex", 3, 1], ["ws", "ws", 1, 0], ["loc", "service", 2, 0], ["bus", "pubsub", 3, 0], ["hold", "lock", 3, 2], ["rides", "sql", 2, 2]]
+edges = [["client", "lb"], ["lb", "app"], ["app", "geo"], ["client", "ws"], ["ws", "client"], ["ws", "loc"], ["loc", "geo"], ["loc", "bus"], ["bus", "ws"], ["app", "hold"], ["app", "rides"], ["app", "bus"]]
+paths = { ping = ["client", "ws", "loc", "geo"], request = ["client", "lb", "app", "rides", "geo", "hold", "bus", "ws"], track = ["client", "ws", "loc", "bus"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { geo = "geohash", contention = "hold", push = "websocket" }
+levels = { geo = "mid", contention = "senior", push = "mid" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+ping = { holds = true }
+pool = { holds = false }

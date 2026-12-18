@@ -1,0 +1,6 @@
+# Where the page lives, and the sync server: github.com/routinerun/learn-sync. One sync code serves every section.
+url = "https://learn.routinerun.com/system-design"
+sync = "https://sync.routinerun.com"
+key = "system-design"
+# What the sync server keeps and how to delete it: one page for every section, the server is the same.
+privacy = "https://learn.routinerun.com/algorithms/privacy/"

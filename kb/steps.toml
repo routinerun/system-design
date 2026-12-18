@@ -1,0 +1,51 @@
+# The ten steps every problem goes through, in this order. Words: lang/*/page.toml [step.<id>].
+# shared = what the step shares with other problems:
+#   block    the building blocks of the problem      (block-<id>, kb/blocks.toml)
+#   term     the words of an interview                (term-<id>, kb/terms.toml)
+#   number   the numbers to know by heart             (num-<id>, kb/numbers.toml)
+#   pattern  the main pattern                         (p-<id>, kb/patterns.toml)
+#   frame    the frame of the pattern on the diagram  (frame-<id>)
+#   knob     the choices of a deep dive               (knob-<id>, kb/knobs.toml)
+#   how      how to do this step in any problem       (how-<step>)
+# own = the problem has an address of its own here: <problem>-<step>.
+order = ["blocks", "terms", "reqs", "scale", "pattern", "api", "data", "design", "deep", "talk"]
+
+[blocks]
+shared = ["block"]
+own = false
+
+[terms]
+shared = ["term"]
+own = false
+
+[reqs]
+shared = ["how"]
+own = true
+
+[scale]
+shared = ["how", "number"]
+own = true
+
+[pattern]
+shared = ["how", "pattern"]
+own = true
+
+[api]
+shared = ["how"]
+own = true
+
+[data]
+shared = ["how"]
+own = true
+
+[design]
+shared = ["frame"]
+own = true
+
+[deep]
+shared = ["knob"]
+own = true
+
+[talk]
+shared = []
+own = true

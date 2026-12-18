@@ -1,0 +1,48 @@
+/* System Design: the problem page, the diagram, the path, the pages of shared things. The rest is core/web/core.css. */
+.gap{margin-top:28px}
+.big{font:700 28px/1.2 var(--ui)}
+.chip{display:inline-block;background:var(--memory);color:#111114;font-weight:700;border-radius:999px;padding:4px 12px}
+.level{font:600 12px/1 var(--ui);border:1.5px solid var(--ink);border-radius:999px;padding:3px 8px;vertical-align:middle;margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+ul.plain{list-style:none;padding:0;display:grid;gap:8px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;align-items:start}
+.shares{display:grid;gap:10px}
+dl.values{display:grid;gap:8px;margin:6px 0 0}dl.values div{border-left:4px solid var(--line);padding-left:10px}dl.values div.on{border-color:var(--memory)}dl.values dt{font-weight:650}dl.values dd{margin:0}
+
+/* the path */
+.path{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.path a{display:grid;gap:4px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none}
+.path a:hover{border-color:var(--ink)}.path b{font-size:19px}
+
+/* a problem */
+.phead h1{margin-top:4px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:18px 0 6px;padding-bottom:4px;scrollbar-width:thin}
+.tab{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;min-height:44px;border:2px solid var(--line);border-radius:999px;text-decoration:none;font-weight:550;white-space:nowrap}
+.tab span{font:700 12px/1 var(--ui);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--wash)}
+.tab.done span{background:var(--ink);color:var(--bg)}.tab.lost span{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.tab.now{border-color:var(--ink);background:var(--ink);color:var(--bg)}.tab.now span{background:var(--memory);color:#111114}
+.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px clamp(24px,4vw,56px);margin-top:18px;align-items:start}
+.two .left{position:sticky;top:76px}
+.two .right>h2{margin-bottom:14px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.two .left{position:static}}
+.share .in h3{font-size:16px}
+.qa{border-top:1px dashed var(--line);padding:8px 0}.qa>summary{cursor:pointer;font-weight:600;min-height:32px}.qa>p{margin:6px 0 0}
+.paths .btn{min-height:38px;padding:6px 12px;font-size:15px}
+
+/* the diagram */
+svg.diagram{width:100%;height:auto;display:block;margin:6px 0;font-family:var(--ui)}
+.diagram .node rect{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.diagram .node text{fill:var(--ink);font-size:14px;font-weight:600;text-anchor:middle}.diagram .node text.tight{font-size:12.5px}
+.diagram .node.grey rect{stroke:var(--line);fill:var(--wash)}.diagram .node.grey text{fill:var(--soft);font-weight:500}
+.diagram .node.on rect{stroke-width:3}
+.diagram .node.hole rect{stroke-dasharray:6 5;fill:none}.diagram .node.hole text{font-size:22px;font-weight:800}
+.diagram .node.now rect{fill:var(--memory);stroke:var(--ink)}.diagram .node.now text{fill:#111114}
+.diagram .node.filled rect{fill:var(--wash)}
+.diagram .edge{stroke:var(--soft);stroke-width:1.5}.diagram .edge.on{stroke:var(--ink);stroke-width:3}
+.diagram .tip{fill:var(--soft)}.diagram .tip.on{fill:var(--ink)}
+.diagram circle.badge{fill:var(--memory);stroke:var(--ink);stroke-width:1.5}.diagram text.badge{font:800 12px var(--ui);text-anchor:middle;fill:#111114}
+
+/* the check */
+.card svg.diagram{margin:14px 0 0}
+footer .tools select{width:auto}
+.share img.pic{display:block;width:100%;max-width:360px;height:auto;margin:0 auto 8px;background:var(--paper);border-radius:10px}
+

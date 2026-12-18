@@ -1,0 +1,29 @@
+# The main patterns. Words (name, idea, signs, why): lang/*/patterns.toml.
+# frame = the part of the diagram every problem of the pattern has: [node, block, column, row] and edges [from, to].
+# On a problem's diagram the frame nodes are grey once the frame is known.
+[reads]
+frame = { nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["cache", "cache", 3, 0], ["db", "kv", 3, 2]], edges = [["client", "lb"], ["lb", "app"], ["app", "cache"], ["app", "db"]] }
+
+[writes]
+frame = { nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["db", "shard", 3, 1]], edges = [["client", "lb"], ["lb", "app"], ["app", "db"]] }
+
+[live]
+frame = { nodes = [["client", "client", 0, 1], ["ws", "ws", 1, 1], ["bus", "pubsub", 2, 1], ["db", "wide", 3, 1]], edges = [["client", "ws"], ["ws", "client"], ["ws", "bus"], ["bus", "ws"], ["ws", "db"]] }
+
+[contention]
+frame = { nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["db", "sql", 3, 1]], edges = [["client", "lb"], ["lb", "app"], ["app", "db"]] }
+
+[files]
+frame = { nodes = [["client", "client", 0, 1], ["app", "service", 1, 0], ["meta", "sql", 2, 0], ["files", "blob", 1, 2]], edges = [["client", "app"], ["app", "meta"], ["client", "files"]] }
+
+[jobs]
+frame = { nodes = [["client", "client", 0, 1], ["app", "service", 1, 1], ["q", "queue", 2, 1], ["work", "worker", 3, 1]], edges = [["client", "app"], ["app", "q"], ["q", "work"]] }
+
+[workflow]
+frame = { nodes = [["client", "client", 0, 1], ["app", "service", 1, 1], ["db", "sql", 2, 1], ["work", "worker", 3, 1]], edges = [["client", "app"], ["app", "db"], ["db", "work"]] }
+
+[nearby]
+frame = { nodes = [["client", "client", 0, 1], ["lb", "lb", 1, 1], ["app", "service", 2, 1], ["geo", "geoindex", 3, 1]], edges = [["client", "lb"], ["lb", "app"], ["app", "geo"]] }
+
+[stream]
+frame = { nodes = [["client", "client", 0, 1], ["app", "service", 1, 1], ["log", "log", 2, 1], ["proc", "stream", 3, 1]], edges = [["client", "app"], ["app", "log"], ["log", "proc"]] }

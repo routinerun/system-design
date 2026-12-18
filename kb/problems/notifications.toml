@@ -1,0 +1,46 @@
+# Facts of one problem, no words. Its words: lang/<language>/problems/notifications.toml.
+level = "medium"
+main = "jobs"
+also = []
+sites = {}
+blocks = ["client", "service", "kv", "queue", "worker", "cache", "push", "idemkey", "limiter", "scheduler"]
+terms = ["functional", "out-of-scope", "qps", "peak", "napkin", "rest", "partition-key", "idempotency", "at-least-once", "exactly-once", "backpressure", "ttl", "trade-off"]
+numbers = ["seconds-day", "redis-rps"]
+
+# the estimates of the scale step: answer in unit, the wrong options are ×0.1, ×10, ×100 of it
+estimates = [
+  { id = "rate", answer = 10000, unit = "rps" },
+  { id = "blast", answer = 2000, unit = "s" },
+  { id = "keys", answer = 50, unit = "GB" },
+]
+
+reqs = { core = ["send", "prefs", "urgent"], out = ["inbox", "templates", "tracking"] }
+
+entities = [
+  { id = "notification", fields = ["key", "user_id", "event", "channel", "status"] },
+  { id = "preference", fields = ["user_id", "event", "channels"] },
+  { id = "device", fields = ["user_id", "token", "platform"] },
+]
+
+# right = the call; wrong = calls that look close and break a rule (the words say which)
+api = [
+  { req = "send", right = "POST /notifications Idempotency-Key: k {user_id, event, data} → 202", wrong = ["GET /notifications/new?user_id=…&event=… → 202", "POST /notifications/send {user_id, event, data} → 202", "POST /notifications Idempotency-Key: k {user_id, event, data} → 200 {sent: true}"] },
+  { req = "prefs", right = "PUT /preferences/{event} {channels} → 200", wrong = ["GET /preferences?event=comment&push=off → 200", "PUT /preferences/{event} {user_id, channels} → 200", "POST /preferences/update {event, channels} → 200"] },
+]
+
+data = { store = "kv", key = "user_id", stores = ["kv", "sql", "search", "blob"] }
+
+# [node, block, column, row]; edges [from, to]; paths = the ways a request goes, in order
+[design]
+nodes = [["client", "client", 0, 1], ["app", "service", 1, 1], ["prefs", "kv", 1, 0], ["q", "queue", 2, 1], ["work", "worker", 3, 1], ["sent", "cache", 3, 0], ["providers", "push", 4, 1]]
+edges = [["client", "app"], ["app", "prefs"], ["app", "q"], ["q", "work"], ["work", "sent"], ["work", "providers"]]
+paths = { send = ["client", "app", "prefs", "q", "work", "sent", "providers"], settings = ["client", "app", "prefs"] }
+
+# knob = value; level = from which level an interviewer expects it
+[deep]
+knobs = { delivery = "effectively-once", dedup = "set", limit = "token-bucket" }
+levels = { delivery = "senior", dedup = "mid", limit = "senior" }
+
+# a word of the statement changes: does the design hold? The words: [swap.<id>] in lang.
+[swaps]
+when = { holds = true }
