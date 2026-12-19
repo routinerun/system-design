@@ -10,35 +10,35 @@ pay = "Pay, and get the tickets"
 resale = "Selling a bought ticket on to someone else"
 pricing = "Prices that change with demand"
 organizers = "Tools for organizers to set up shows and halls"
-why = "*Find, hold, pay*: that is the sale. Resale, changing prices and the organizers' side are products of their own, so name them and leave them [out of scope](term-out-of-scope)."
-rule = "Keep the steps the task walks the buyer through. Leave the sides of the business it does not ask about: they add boxes and do not touch the hard part."
+why = "**Find, hold, pay**: that is the sale. Resale, changing prices and the organizers' side are *products of their own*, so name them and leave them [out of scope](term-out-of-scope)."
+rule = "Keep the steps the task walks the buyer through. *Leave the sides of the business* it does not ask about: they add boxes and **do not touch the hard part**."
 
 [scale]
-door = "3 million people arrive in the first minute. How many requests a second at the door?"
-sellout = "The door lets 1,000 buyers a second through to booking, and each takes 2 seats. How long until all 50,000 seats are held?"
-storage = "One seat row is about 1 KB. How big is one whole show?"
-why = "The day does not help here: [10⁵ seconds](num-seconds-day) a day would spread out a load that comes *in one minute*. 3,000,000 / 60 s = *50,000 requests a second*. Let in 1,000 buyers a second × 2 seats = 2,000 seats a second, within one SQL node: it takes [10,000 simple reads](num-sql-rps) a second and a few thousand short writes: 50,000 / 2,000 = *25 seconds* to hold everything. 50,000 seats × [1 KB](num-row-size) = 50 MB: a whole show fits on one node."
-rule = "When the load comes in a burst, divide by the length of the burst, not by the day. Then compare what gets through with what one node takes."
+door = "3 million people arrive *in the first minute*. How many requests a second at the door?"
+sellout = "The door lets **1,000 buyers a second** through to booking, and each takes *2 seats*. How long until all 50,000 seats are held?"
+storage = "One seat row is *about 1 KB*. How big is one whole show?"
+why = "The day does not help here: [10⁵ seconds](num-seconds-day) a day would spread out a load that comes *in one minute*. 3,000,000 / 60 s = **50,000 requests a second**. Let in 1,000 buyers a second × 2 seats = 2,000 seats a second, within one SQL node: it takes [10,000 simple reads](num-sql-rps) a second and a few thousand short writes: 50,000 / 2,000 = *25 seconds* to hold everything. 50,000 seats × [1 KB](num-row-size) = 50 MB: a whole show *fits on one node*."
+rule = "When the load comes in a burst, **divide by the length of the burst**, not by the day. Then compare what gets through with *what one node takes*."
 
 [pattern]
-why = "Millions of people want *the same 50,000 rows* in the same minute, and each write must see the latest state of the seat. A [cache](block-cache) cannot help a write that must be exact. The design is about one thing: who gets the seat, *decided in one place, once*."
-rule = "Do many people want the very same item at once, and only one may get it? Yes: [one thing, many takers](p-contention). No, they mostly look: [many reads](p-reads)."
+why = "Millions of people want *the same 50,000 rows* in the same minute, and each write must see the latest state of the seat. A [cache](block-cache) *cannot help a write that must be exact*. The design is about one thing: who gets the seat, **decided in one place, once**."
+rule = "Do many people want the very same item at once, and **only one may get it**? Yes: [one thing, many takers](p-contention). No, *they mostly look*: [many reads](p-reads)."
 
 [entities]
 event = "A show: name, hall, date"
-seat = "One seat of one show and its state: free, held until a time, or sold"
-order = "What a buyer paid for: the seats and the state of the payment"
+seat = "One seat of one show and its state: *free, held until a time, or sold*"
+order = "What a buyer paid for: the seats and *the state of the payment*"
 
 [api]
-browse = "GET reads, with a [cursor](term-pagination) to the next page. Search goes to its own index and *never touches the seats table*."
-hold = "POST makes a hold and answers 201 with when it runs out. If a seat is already taken, the answer is *409 Conflict*, so the app shows another seat at once."
-pay = "POST makes the order. The [Idempotency-Key](block-idemkey) means a payment sent twice after a lost answer *charges once*. The card goes to the payment provider, and we only see its token."
-rules = "GET reads and changes nothing. The user is in the token, not in the body. A status code says what happened: *201 made, 409 taken*. Paths are nouns, the method is the verb."
+browse = "GET reads, with a [cursor](term-pagination) to the next page. Search goes to *its own index* and **never touches the seats table**."
+hold = "POST makes a hold and answers 201 *with when it runs out*. If a seat is already taken, the answer is **409 Conflict**, so the app shows another seat at once."
+pay = "POST makes the order. The [Idempotency-Key](block-idemkey) means a payment sent twice after a lost answer **charges once**. The card goes to the payment provider, and we *only see its token*."
+rules = "GET reads and changes nothing. *The user is in the token*, not in the body. A status code says what happened: **201 made, 409 taken**. Paths are nouns, the method is the verb."
 
 [data]
-why = "The seat follows one rule: free, then held, then sold, *never two owners*. That is a conditional write in a transaction, what [SQL](block-sql) is for. The data is tiny, 50 MB a show, so the store is chosen *for correctness, not for size*."
-rule = "Ask what a wrong write costs. Two owners of one thing is a real loss: SQL with transactions. A rare lost or stale row is fine and the data is huge: key-value or wide-column."
-key = "[Partition](term-partition-key) by the event: all seats of one show live on one node, so holding three seats together is *one local transaction*. Different shows land on different nodes."
+why = "The seat follows one rule: free, then held, then sold, **never two owners**. That is a *conditional write in a transaction*, what [SQL](block-sql) is for. The data is tiny, 50 MB a show, so the store is chosen *for correctness, not for size*."
+rule = "Ask *what a wrong write costs*. Two owners of one thing is a real loss: **SQL with transactions**. A rare lost or stale row is fine and the data is huge: *key-value or wide-column*."
+key = "[Partition](term-partition-key) by the event: *all seats of one show live on one node*, so holding three seats together is **one local transaction**. Different shows land on different nodes."
 
 [design]
 room = "Waiting room"
@@ -48,33 +48,33 @@ seatmap = "Seat map"
 payments = "Payment provider"
 catalog = "Catalog service"
 index = "Show search"
-browse = "Looking around: the catalog answers from the search index, and the booking side never sees this traffic."
-hold = "A hold: the waiting room lets the buyer in with a signed pass, the booking service takes the seats in one conditional write, and refreshes the seat map others look at."
-pay = "Paying: the service checks the hold has not run out, charges through the provider with an idempotency key, and marks the seats sold."
-why = "The [waiting room](block-queue) turns *50,000 requests a second into the 1,000* the database can take, so the crowd waits in a line and not in timeouts. Search and the seat map are copies that may be a second old; *only the seats table decides*."
-rule = "Start from the frame of the pattern. Add a box only for a requirement the frame does not answer: here, a crowd far bigger than the database takes, and browsing that must not touch the seats."
+browse = "Looking around: the catalog answers from the search index, and the booking side *never sees this traffic*."
+hold = "A hold: the waiting room lets the buyer in with *a signed pass*, the booking service takes the seats in **one conditional write**, and refreshes the seat map others look at."
+pay = "Paying: the service checks *the hold has not run out*, charges through the provider with **an idempotency key**, and marks the seats sold."
+why = "The [waiting room](block-queue) turns *50,000 requests a second into the 1,000* the database can take, so the crowd waits in a line and not in timeouts. Search and the seat map are copies that *may be a second old*; **only the seats table decides**."
+rule = "Start from the *frame of the pattern*. Add a box only for a requirement the frame does not answer: here, **a crowd far bigger than the database takes**, and browsing that must not touch the seats."
 
 [deep.contention]
-why = "Paying takes minutes, and *no database lock can be held that long*. So a hold is data: the seat row gets the holder and held_until. One write takes the seat only if it is free or its hold has run out; the loser changes 0 rows and gets 409 at once. *An old hold counts as free*, so no job has to release seats on time."
-rule = "How long is the item kept before the deal is done? Milliseconds: a lock or a conditional write. Minutes, while a person pays: a hold with an end time, kept as data."
+why = "Paying takes minutes, and *no database lock can be held that long*. So *a hold is data*: the seat row gets the holder and held_until. One write takes the seat only if it is free or its hold has run out; the loser changes 0 rows and *gets 409 at once*. **An old hold counts as free**, so no job has to release seats on time."
+rule = "How long is the item kept before the deal is done? Milliseconds: *a lock or a conditional write*. Minutes, while a person pays: **a hold with an end time**, kept as data."
 [deep.consistency]
-why = "Holds and sales go to *the one primary* that owns the show, inside a transaction. Two [copies](block-replica) that each answer 'free' would *sell one seat twice*. Only the seat map people look at may lag by a second, and the hold still checks the truth."
-rule = "Does a stale read cost money or trust? Yes, like one seat sold twice: [strong](term-strong-consistency), one owner decides. No, like a count a second late: eventual."
+why = "Holds and sales go to **the one primary** that owns the show, inside a transaction. Two [copies](block-replica) that each answer 'free' would *sell one seat twice*. Only the seat map people look at may lag by a second, and *the hold still checks the truth*."
+rule = "Does a stale read *cost money or trust*? Yes, like one seat sold twice: [strong](term-strong-consistency), **one owner decides**. No, like a count a second late: eventual."
 
 [swap.seats]
 from = "each with its own number"
 to = "standing places with no numbers"
-why = "It holds. Instead of a row per seat keep *a count of free places*, and a hold takes some only if enough are left. One count row is a [hot key](term-hot-key), so *split it into 20 rows* and take from any that has places."
+why = "It holds. Instead of a row per seat keep **a count of free places**, and a hold takes some *only if enough are left*. One count row is a [hot key](term-hot-key), so *split it into 20 rows* and take from any that has places."
 
 [talk.pattern]
 q = "What makes this a contention problem and not a read problem?"
-a = "Millions want *the same 50,000 rows* in one minute, and every write must see the latest state. The answer is *one exact conditional write* per seat in one place, and a door that lets the crowd in at the pace that place can take."
+a = "Millions want *the same 50,000 rows* in one minute, and every write must see the latest state. The answer is **one exact conditional write** per seat in one place, and a door that lets the crowd in *at the pace that place can take*."
 [talk.scale-up]
 q = "The crowd grows ten times, to 30 million. What changes?"
-a = "The waiting room, a static page from the [CDN](block-cdn) and a counter of passes, takes the extra people; *the line just gets longer*. The booking side does not change, because the door still lets in *1,000 a second*. Many big shows at once go to different nodes by event."
+a = "The waiting room, a static page from the [CDN](block-cdn) and a counter of passes, takes the extra people; **the line just gets longer**. The booking side does not change, because the door still lets in *1,000 a second*. Many big shows at once go to *different nodes by event*."
 [talk.trade-off]
 q = "Lock the seat row, or write only if nobody changed it?"
-a = "A lock makes everyone wanting a hot seat *wait in line* and holds a connection each. A conditional write never waits: one wins, the rest get *409 at once* and pick another seat. Under a crowd the second one keeps the database moving."
+a = "A lock makes everyone wanting a hot seat *wait in line* and holds a connection each. A conditional write **never waits**: one wins, the rest get *409 at once* and pick another seat. Under a crowd the second one keeps the database moving."
 [talk.failure]
-q = "The payment provider answers after the hold has run out. What happens?"
-a = "The service tries to turn the hold into a sale only if the seat is still free or *still held by this buyer*. If someone else took it, the payment is *refunded at once* and the buyer is told. The [idempotency key](block-idemkey) makes sure a retry never charges twice."
+q = "The payment provider answers *after the hold has run out*. What happens?"
+a = "The service tries to turn the hold into a sale only if the seat is still free or *still held by this buyer*. If someone else took it, the payment is **refunded at once** and the buyer is told. The [idempotency key](block-idemkey) makes sure a retry *never charges twice*."

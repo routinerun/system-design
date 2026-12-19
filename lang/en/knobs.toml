@@ -3,182 +3,182 @@
 
 [id]
 name = "ID"
-ask = "How to make a *unique ID* or short code?"
+ask = "How to make a **unique ID** or short code?"
 [id.counter]
 name = "Counter"
-when = "The code must be *as short as possible*, and servers can take ranges of numbers from one counter."
+when = "The code must be **as short as possible**, and servers can *take ranges of numbers* from one counter."
 [id.hash]
 name = "Hash of the content"
-when = "The same input must always get *the same ID*, so a second upload of the same file is found at once."
+when = "The same input must always get **the same ID**, so a second upload of the same file is *found at once*."
 [id.random]
 name = "Random"
-when = "IDs *must not be guessed* or show how many there are, and a rare collision can be checked and retried."
+when = "IDs **must not be guessed** or show how many there are, and a rare collision can be *checked and retried*."
 [id.snowflake]
 name = "Snowflake"
-when = "Many servers make IDs at the same time with no shared counter, and the IDs must *sort by the time* they were made."
+when = "Many servers make IDs at the same time with *no shared counter*, and the IDs must **sort by the time** they were made."
 
 [redirect]
 name = "Redirect"
-ask = "Which redirect should a short link *answer with*?"
+ask = "Which redirect should a short link **answer with**?"
 [redirect.permanent]
 name = "Permanent (301)"
-when = "The target never changes and nobody needs to count opens, so the browser may *remember it and skip us*."
+when = "The target never changes and *nobody needs to count opens*, so the browser may **remember it and skip us**."
 [redirect.temporary]
 name = "Temporary (302)"
-when = "*Every open must reach our server*, to count it or to change the target later."
+when = "**Every open must reach our server**, to count it or to *change the target later*."
 
 [cache-write]
 name = "Cache writes"
-ask = "How do the [cache](block-cache) and the store *stay in step* on a write?"
+ask = "How do the [cache](block-cache) and the store **stay in step** *on a write*?"
 [cache-write.aside]
 name = "Cache-aside"
-when = "Reads *beat writes by far*, and a moment of stale data after a change is fine: the app fills the cache on a miss."
+when = "Reads **beat writes by far**, and *a moment of stale data* after a change is fine: the app fills the cache on a miss."
 [cache-write.through]
 name = "Write-through"
-when = "*A read right after a write* must see the new value, and writes are rare enough to pay for writing to two places."
+when = "**A read right after a write** must see the new value, and writes are rare enough to pay for *writing to two places*."
 [cache-write.back]
 name = "Write-back"
-when = "Writes come in a flood, like view counters, and *losing the last few seconds* of them in a crash is fine."
+when = "Writes come *in a flood*, like view counters, and **losing the last few seconds** of them in a crash is fine."
 
 [fan-out]
 name = "Fan-out"
-ask = "When is a feed put together: *when someone posts* or when someone reads?"
+ask = "When is a feed put together: **when someone posts** or *when someone reads*?"
 [fan-out.on-write]
 name = "On write (push)"
-when = "Authors have *a few hundred followers*, and opening a feed must be one fast read of a ready list."
+when = "Authors have **a few hundred followers**, and opening a feed must be *one fast read* of a ready list."
 [fan-out.on-read]
 name = "On read (pull)"
-when = "Feeds are *opened rarely* compared to how much is posted, so building them ahead would be wasted work."
+when = "Feeds are **opened rarely** compared to how much is posted, so building them ahead would be *wasted work*."
 [fan-out.hybrid]
 name = "Hybrid"
-when = "Most authors have a few hundred followers but *a few have millions*: push for the many, pull the stars in at read time."
+when = "Most authors have a few hundred followers but **a few have millions**: *push for the many*, pull the stars in at read time."
 
 [push]
 name = "Updates to the client"
-ask = "How does the [client](block-client) *learn that something changed* on the server?"
+ask = "How does the [client](block-client) **learn that something changed** on the server?"
 [push.poll]
 name = "Polling"
-when = "Updates are rare and a delay of *30 seconds or more* is fine."
+when = "*Updates are rare* and a delay of **30 seconds or more** is fine."
 [push.long-poll]
 name = "Long polling"
-when = "Updates must come *within a second* but only now and then, and plain HTTP requests have to be enough."
+when = "Updates must come **within a second** but only now and then, and *plain HTTP requests* have to be enough."
 [push.sse]
 name = "Server-sent events"
-when = "*Only the server talks*: a one-way flow of updates, like live scores or a model writing its answer token by token."
+when = "**Only the server talks**: a *one-way flow* of updates, like live scores or a model writing its answer token by token."
 [push.websocket]
 name = "WebSocket"
-when = "*Both sides send often* and in both directions, like a chat or a shared editor."
+when = "**Both sides send often** and in both directions, like *a chat or a shared editor*."
 
 [delivery]
 name = "Delivery"
-ask = "*How many times* may a message arrive?"
+ask = "**How many times** may a message arrive?"
 [delivery.at-most-once]
 name = "At most once"
-when = "*Losing a message now and then is fine* and repeats are not worth handling, like metrics or a \"typing\" sign."
+when = "**Losing a message now and then is fine** and repeats are not worth handling, like *metrics* or a \"typing\" sign."
 [delivery.at-least-once]
 name = "At least once"
-when = "*No message may be lost*, and the receiver can drop a repeat cheaply, like a notification [checked by its ID](term-idempotency)."
+when = "**No message may be lost**, and the receiver can *drop a repeat cheaply*, like a notification [checked by its ID](term-idempotency)."
 [delivery.effectively-once]
 name = "Effectively once"
-when = "Every message must take effect *exactly one time*, like a payment or a line on a bill."
+when = "Every message must take effect **exactly one time**, like *a payment* or a line on a bill."
 
 [consistency]
 name = "Consistency"
-ask = "Must every reader see *the latest write* right away?"
+ask = "Must every reader see **the latest write** right away?"
 [consistency.strong]
 name = "Strong"
-when = "*Two people must never get different answers*, like [the last free seat](p-contention) or an account balance."
+when = "**Two people must never get different answers**, like *[the last free seat](p-contention)* or an account balance."
 [consistency.eventual]
 name = "Eventual"
-when = "*A few seconds of old data* harm nobody, like likes, views or a profile photo."
+when = "**A few seconds of old data** harm nobody, like *likes, views* or a profile photo."
 
 [contention]
 name = "Contention"
-ask = "How to stop two people from taking *the same thing*?"
+ask = "How to stop two people from taking **the same thing**?"
 [contention.lock]
 name = "Pessimistic lock"
-when = "*Many people fight for the same row* at the same second, so retries would waste most of the work."
+when = "**Many people fight for the same row** at the same second, so *retries would waste* most of the work."
 [contention.optimistic]
 name = "Optimistic, with a version"
-when = "*Clashes are rare*: read, change, write only if the version did not move, and retry the rare clash."
+when = "**Clashes are rare**: read, change, write only if *the version did not move*, and retry the rare clash."
 [contention.hold]
 name = "Temporary hold"
-when = "The user needs minutes to finish, like paying for a ticket, so the item is *held for 10 minutes* and then let go."
+when = "The user needs *minutes to finish*, like paying for a ticket, so the item is **held for 10 minutes** and then let go."
 
 [geo]
 name = "Search nearby"
-ask = "How to find what is *near a point* on the map?"
+ask = "How to find what is **near a point** on the map?"
 [geo.scan]
 name = "Scan all"
-when = "There are *only a few thousand points*, so checking the distance to each one is [fast enough](num-memory-scan)."
+when = "There are **only a few thousand points**, so checking the distance to each one is *[fast enough](num-memory-scan)*."
 [geo.geohash]
 name = "Geohash"
-when = "Points *move every few seconds*, like drivers, and the index must live in a plain [key-value store](block-kv) or [cache](block-cache)."
+when = "Points **move every few seconds**, like drivers, and the index must live in a plain *[key-value store](block-kv)* or [cache](block-cache)."
 [geo.quadtree]
 name = "Quadtree"
-when = "*Density varies a lot*, crowded cities and empty fields, and points rarely move, like shops."
+when = "**Density varies a lot**, crowded cities and empty fields, and points *rarely move*, like shops."
 
 [limit]
 name = "Rate limit"
-ask = "How to *count requests* against a [limit](block-limiter)?"
+ask = "How to **count requests** against a [limit](block-limiter)?"
 [limit.fixed-window]
 name = "Fixed window"
-when = "Simple is enough, and *twice the limit in a burst* across the edge of a minute is fine."
+when = "*Simple is enough*, and **twice the limit in a burst** across the edge of a minute is fine."
 [limit.sliding-window]
 name = "Sliding window"
-when = "The limit must hold over any 60 seconds, with *no double burst* at the edge of a minute."
+when = "The limit must hold over *any 60 seconds*, with **no double burst** at the edge of a minute."
 [limit.token-bucket]
 name = "Token bucket"
-when = "*Short bursts are allowed*, but the average rate over time must stay under the limit."
+when = "**Short bursts are allowed**, but the *average rate* over time must stay under the limit."
 
 [count]
 name = "Counting"
-ask = "How *exact* and how fresh must a count be?"
+ask = "How **exact** and how fresh must a count be?"
 [count.exact]
 name = "Exact"
-when = "*Every unit matters*, like money, items in stock or votes."
+when = "**Every unit matters**, like *money*, items in stock or votes."
 [count.approximate]
 name = "Approximate"
-when = "*Within 1% is enough* and memory is tight, like [unique visitors](block-sketch) over billions of events."
+when = "**Within 1% is enough** and *memory is tight*, like [unique visitors](block-sketch) over billions of events."
 [count.batch]
 name = "In batches"
-when = "The number *may be minutes or hours late*, so events are summed in batches."
+when = "The number **may be minutes or hours late**, so events are summed *in batches*."
 
 [upload]
 name = "Upload"
-ask = "How does a file get *from the client into storage*?"
+ask = "How does a file get **from the client into storage**?"
 [upload.through-server]
 name = "Through the server"
-when = "Files are *small, KB to a few MB*, and the server must check or change them on the way."
+when = "Files are **small, KB to a few MB**, and the server must *check or change them* on the way."
 [upload.presigned]
 name = "Presigned URL"
-when = "Files are *large* and app servers should not carry the bytes: the client sends them to [storage](block-blob) in one go."
+when = "Files are **large** and app servers *should not carry the bytes*: the client sends them to [storage](block-blob) in one go."
 [upload.chunked]
 name = "In chunks"
-when = "Files are gigabytes or *the network breaks often*, so an upload must go on from the part where it stopped."
+when = "Files are gigabytes or **the network breaks often**, so an upload must go on from the part *where it stopped*."
 
 [dedup]
 name = "Seen before"
-ask = "How to know an item was *seen already*?"
+ask = "How to know an item was **seen already**?"
 [dedup.set]
 name = "Exact set"
-when = "The seen items fit in memory or a store, and a *wrong \"seen\" is not allowed*."
+when = "The seen items *fit in memory* or a store, and a **wrong \"seen\" is not allowed**."
 [dedup.bloom]
 name = "Bloom filter"
-when = "*Billions of items, little memory*, and skipping a rare new item by mistake is fine, like a crawler skipping a page."
+when = "**Billions of items, little memory**, and skipping a *rare new item* by mistake is fine, like a crawler skipping a page."
 
 [partition]
 name = "Partitioning"
-ask = "By what [key](term-partition-key) is the data *split across nodes*?"
+ask = "By what [key](term-partition-key) is the data **split across nodes**?"
 [partition.by-user]
 name = "By user"
-when = "Almost every query is *about one user*: their messages, their orders."
+when = "Almost every query is **about one user**: *their messages, their orders*."
 [partition.by-time]
 name = "By time"
-when = "Data is written and read *by time, newest first*, and old parts are dropped or archived whole."
+when = "Data is written and read **by time, newest first**, and old parts are *dropped or archived whole*."
 [partition.by-hash]
 name = "By hash"
-when = "*No natural group* fits the queries, and the load must spread evenly over the nodes."
+when = "**No natural group** fits the queries, and the load must *spread evenly* over the nodes."
 [partition.by-place]
 name = "By place"
-when = "Queries ask about *one area of the map*, like one city."
+when = "Queries ask about **one area of the map**, like *one city*."

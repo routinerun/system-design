@@ -10,34 +10,34 @@ urgent = "Get urgent messages out within seconds, even during a blast"
 inbox = "A list of past notifications inside the app"
 templates = "An editor for message texts"
 tracking = "Counting opens and clicks"
-why = "The core is: *take an event, respect the user's choice, deliver*, and keep urgent messages fast. An inbox, a text editor and open tracking are *products of their own* on top, so say them and leave them [out of scope](term-out-of-scope)."
-rule = "Keep what the task says must happen to every event, and every promise of speed it makes. Leave a feature that only reads or decorates what we send."
+why = "The core is: **take an event, respect the user's choice, deliver**, and keep urgent messages fast. An inbox, a text editor and open tracking are *products of their own* on top, so say them and leave them *[out of scope](term-out-of-scope)*."
+rule = "Keep what the task says **must happen to every event**, and *every promise of speed* it makes. Leave a feature that *only reads or decorates* what we send."
 
 [scale]
 rate = "1 billion messages a day. How many a second?"
-blast = "A sale goes to all 100 million users, and the senders together push out 50,000 a second. How long does it take?"
-keys = "Each sent message leaves a 50-byte key, kept for a day. How much memory?"
-why = "1,000,000,000 / [10⁵ seconds](num-seconds-day) = *10,000 messages a second* on average, and a blast brings many times more. 10⁸ / 50,000 a second = 2,000 seconds, *about half an hour*: a sign-in code stuck behind it would wait half an hour, so urgent messages need *their own queue*. 10⁹ keys × 50 B = 50 GB a day: a small Redis cluster, where one node does about [100,000 operations a second](num-redis-rps)."
-rule = "Count the average, then the biggest burst and how long it takes to drain. If the drain is longer than an urgent message may wait, urgent work needs a lane of its own."
+blast = "A sale goes to *all 100 million users*, and the senders together push out **50,000 a second**. How long does it take?"
+keys = "Each sent message leaves **a 50-byte key**, *kept for a day*. How much memory?"
+why = "1,000,000,000 / [10⁵ seconds](num-seconds-day) = *10,000 messages a second* on average, and a blast brings many times more. 10⁸ / 50,000 a second = 2,000 seconds, *about half an hour*: a sign-in code stuck behind it would wait half an hour, so urgent messages need **their own queue**. 10⁹ keys × 50 B = 50 GB a day: a small Redis cluster, where one node does about [100,000 operations a second](num-redis-rps)."
+rule = "Count the average, then the biggest burst and *how long it takes to drain*. If the drain is longer than an urgent message may wait, urgent work needs **a lane of its own**."
 
 [pattern]
-why = "Sending means a call to *an outside provider*: slow, from 100 ms to seconds, and *a few percent of calls fail*. Nobody should wait for that, so the service puts a job in a [queue](block-queue) and answers at once; [workers](block-worker) send, retry and keep the pace."
-rule = "Does the work call something slow or flaky that the caller need not wait for? Yes: it is [work in the background](p-jobs), a queue and workers."
+why = "Sending means a call to *an outside provider*: slow, from 100 ms to seconds, and **a few percent of calls fail**. Nobody should wait for that, so the service puts a job in a [queue](block-queue) and answers at once; [workers](block-worker) send, retry and keep the pace."
+rule = "Does the work call something slow or flaky that the caller *need not wait for*? Yes: it is **[work in the background](p-jobs)**, a queue and workers."
 
 [entities]
-notification = "One message on one channel: its key, who gets it, which event, and where it is now"
+notification = "One message on one channel: **its key**, who gets it, which event, and *where it is now*"
 preference = "Which channels a user wants for one kind of event"
 device = "A phone's push token and its platform, iOS or Android"
 
 [api]
-send = "POST with an [Idempotency-Key](term-idempotency), so a product service that retries does not make *a second message*. *202 Accepted*: the job is queued, not sent yet. Here user_id in the body is right: it is who gets the message, and the caller is a service with its own token."
-prefs = "PUT, because it sets the whole choice for one event and *doing it twice changes nothing*. The user is whoever the token says."
-rules = "GET reads and changes nothing. The user who sets preferences is *in the token*, not in the body. No verbs in the path. The status says what happened: *202 for queued*, never 200 with a promise that it was sent."
+send = "POST with an [Idempotency-Key](term-idempotency), so a product service that retries does not make *a second message*. **202 Accepted**: the job is queued, not sent yet. Here *user_id in the body is right*: it is who gets the message, and the caller is a service with its own token."
+prefs = "PUT, because it sets the whole choice for one event and **doing it twice changes nothing**. The user is *whoever the token says*."
+rules = "GET reads and changes nothing. The user who sets preferences is *in the token*, not in the body. No verbs in the path. The status says what happened: **202 for queued**, never 200 with a promise that it was sent."
 
 [data]
-why = "Every message reads one user's choices and devices *by user id*, 10,000 times a second, *with no joins*: a [key-value store](block-kv), with a [cache](block-cache) in front if it gets hot. Sent keys live a day in Redis and may expire ([TTL](term-ttl))."
-rule = "Ask how the data is read. By one key, no joins: key-value. Joins or ranges: SQL. Needed only for a while: give it a TTL."
-key = "[Key](term-partition-key) by user_id: *every event names the user*, so a lookup goes to one node."
+why = "Every message reads one user's choices and devices *by user id*, 10,000 times a second, **with no joins**: a [key-value store](block-kv), with a [cache](block-cache) in front if it gets hot. Sent keys live a day in Redis and may expire ([TTL](term-ttl))."
+rule = "Ask **how the data is read**. By one key, no joins: key-value. Joins or ranges: SQL. Needed only for a while: *give it a TTL*."
+key = "[Key](term-partition-key) by *user_id*: **every event names the user**, so a lookup goes to one node."
 
 [design]
 app = "Notification service"
@@ -46,35 +46,35 @@ q = "Queues: urgent and normal, per channel"
 work = "Senders per channel"
 sent = "Sent keys"
 providers = "APNs, FCM, SMS, email"
-send = "An event: the service reads the user's choices, puts one job in the queue of each chosen channel, and answers 202. A sender takes the job, checks the key was not sent yet, calls the provider, and marks the key."
-settings = "A user changes a setting: the service writes it to the preferences store, and the next event reads it."
-why = "Each channel has *its own queues and senders*, so a slow SMS provider never holds up push or email. Urgent queues are *read first* and have their own senders, so a sign-in code never waits behind a sale."
-rule = "Start from the frame of the pattern. Split a queue wherever one kind of work must not wait behind another: a slow outside system, an urgent message."
+send = "An event: the service reads the user's choices, puts one job in the queue of each chosen channel, and *answers 202*. A sender takes the job, **checks the key was not sent yet**, calls the provider, and *marks the key*."
+settings = "A user changes a setting: the service writes it to the preferences store, and **the next event reads it**."
+why = "Each channel has **its own queues and senders**, so a slow SMS provider never holds up push or email. Urgent queues are *read first* and have their own senders, so a sign-in code never waits behind a sale."
+rule = "Start from the frame of the pattern. **Split a queue** wherever one kind of work *must not wait behind another*: a slow outside system, an urgent message."
 
 [deep.delivery]
-why = "A sender that times out does not know if the provider took the message, so it sends again: [at-least-once](term-at-least-once). Each message carries *a key made from the event and the channel*; after the provider says yes, the sender marks the key, and a later try that finds the mark stops. A copy is still possible if the sender dies *between the provider's yes and the mark*, so this is effectively-once, not [exactly-once](term-exactly-once)."
-rule = "May a message be lost now and then? Yes: at-most-once. No: retry, and if a repeat would hurt, drop repeats by a key: effectively-once."
+why = "A sender that times out does not know if the provider took the message, so it sends again: [at-least-once](term-at-least-once). Each message carries **a key made from the event and the channel**; after the provider says yes, the sender marks the key, and a later try that finds the mark stops. A copy is still possible if the sender dies *between the provider's yes and the mark*, so this is effectively-once, not [exactly-once](term-exactly-once)."
+rule = "May a message be *lost now and then*? Yes: at-most-once. No: retry, and if a repeat would hurt, **drop repeats by a key**: effectively-once."
 [deep.dedup]
-why = "A set of keys in Redis, each kept a day, answers exactly. A [Bloom filter](block-bloom) takes far less memory, but now and then *says seen for a key it never saw*, and a real sign-in code is never sent. Here *a lost message costs more than memory*."
-rule = "May a new item be skipped by mistake as seen? No, and the keys fit in memory: an exact set. Yes, with billions of items and little memory: a Bloom filter."
+why = "A set of keys in Redis, each kept a day, answers exactly. A [Bloom filter](block-bloom) takes far less memory, but now and then *says seen for a key it never saw*, and a real sign-in code is never sent. Here **a lost message costs more than memory**."
+rule = "May a new item be **skipped by mistake as seen**? No, and the keys fit in memory: *an exact set*. Yes, with billions of items and little memory: a Bloom filter."
 [deep.limit]
-why = "All SMS senders share *one bucket of 500 tokens a second* in Redis. A sender takes a token before each send; with none left it waits, and jobs *wait in the queue* instead of failing at the provider ([backpressure](term-backpressure)). Urgent senders take tokens first."
-rule = "Short bursts fine as long as the average stays under the limit: token bucket. The limit must hold in every window: sliding window. Many senders, one limit: keep the count in one shared place."
+why = "All SMS senders share **one bucket of 500 tokens a second** in Redis. A sender takes a token before each send; with none left it waits, and jobs *wait in the queue* instead of failing at the provider ([backpressure](term-backpressure)). Urgent senders take tokens first."
+rule = "Short bursts fine as long as the average stays under the limit: *token bucket*. The limit must hold in every window: *sliding window*. Many senders, one limit: keep the count in **one shared place**."
 
 [swap.when]
 from = "as soon as the event happens"
 to = "at 9 in the morning, in the user's time zone"
-why = "It holds. Add a [scheduler](block-scheduler) that *keeps such jobs until their time* and then drops them into the same queues. Senders, keys and limits stay as they are."
+why = "It holds. Add a [scheduler](block-scheduler) that **keeps such jobs until their time** and then drops them into *the same queues*. Senders, keys and limits stay as they are."
 
 [talk.pattern]
 q = "Why does a notification service run on queues and workers?"
-a = "Every send is a call to an outside provider that is *slow and fails* a few percent of the time. The product should not wait for it: it hands over a job and moves on, and [workers](block-worker) send, *retry with backoff* and keep to the providers' pace."
+a = "Every send is a call to an outside provider that is **slow and fails** a few percent of the time. The product should not wait for it: it *hands over a job and moves on*, and [workers](block-worker) send, *retry with backoff* and keep to the providers' pace."
 [talk.scale-up]
 q = "Marketing sends one message to all 100 million users. What breaks?"
-a = "The [queues](block-queue) get 100 million jobs, and at 50,000 a second they drain in *about half an hour*. Urgent messages ride *their own queues and senders*, so sign-in codes do not wait behind the sale; the sale itself is paced to the providers' limits."
+a = "The [queues](block-queue) get 100 million jobs, and at 50,000 a second they drain in *about half an hour*. Urgent messages ride **their own queues and senders**, so sign-in codes do not wait behind the sale; the sale itself is paced to the providers' limits."
 [talk.trade-off]
 q = "Retry at once or retry slowly?"
-a = "Retrying at once gets a message out sooner, but when a provider is down it *doubles the load* just as it tries to recover. *Backoff with jitter*, 1, 2, 4, 8 seconds with a random spread, and a dead-letter queue after a few tries keep the provider and our queues calm."
+a = "Retrying at once gets a message out sooner, but when a provider is down it *doubles the load* just as it tries to recover. **Backoff with jitter**, 1, 2, 4, 8 seconds with a random spread, and a dead-letter queue after a few tries keep the provider and our queues calm."
 [talk.failure]
 q = "The push provider is down for 10 minutes. What happens?"
-a = "Push senders fail and put their jobs back with growing delays; at 10,000 a second the push queue grows by *up to 6 million jobs*, which a queue holds easily. SMS and email go on, they have *their own queues*. When push comes back the backlog drains at the provider's pace, and sent keys *stop copies*."
+a = "Push senders fail and put their jobs back with growing delays; at 10,000 a second the push queue grows by *up to 6 million jobs*, which a queue holds easily. SMS and email go on, they have **their own queues**. When push comes back the backlog drains at the provider's pace, and sent keys *stop copies*."

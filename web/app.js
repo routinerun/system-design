@@ -10,10 +10,6 @@ const sname = (s) => txt(`step.${s}.name`);
 const title = (pid) => W()[pid].title;
 const num = (pid) => D.path.indexOf(pid) + 1;
 const fmt = (value, unit) => `${new Intl.NumberFormat(U.lang, { maximumSignificantDigits: 3 }).format(value)} ${txt("units." + unit)}`;
-// Marks inside any text: *words* = a key word, underlined; [words](term-x) = a link to a block, term, number, pattern or knob.
-const REF = /\[([^\]]+)\]\(((?:block|term|num|p|knob)-[\w-]+)\)/g, KEY = /\*([^*]+)\*/g;
-const say = (t) => esc(t ?? "").replace(REF, (m, w, id) => `<a class="ref" href="#${id}" data-ref="${id}">${w}</a>`).replace(KEY, "<u>$1</u>");
-const plain = (t) => (t ?? "").replace(REF, "$1").replace(KEY, "$1");
 const rule = (t) => t ? `<p class="rule"><b>${esc(txt("own.rule"))}</b> ${say(t)}</p>` : "";
 const listOf = (items) => `<ul class="plain">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
 
@@ -78,24 +74,30 @@ function ownBody(pid, step, open = {}, part = "") {
   const P = PROB[pid], w = W()[pid];
   if (step === "reqs") return `${rule(w.reqs.rule)}<h3>${esc(txt("own.reqs"))}</h3>${listOf(P.reqs.core.map((r) => "✓ " + say(w.reqs[r])))}<h3>${esc(txt("own.out"))}</h3>${listOf(P.reqs.out.map((r) => "✗ " + say(w.reqs[r])))}<p>${say(w.reqs.why)}</p>`;
   if (step === "scale") return `${rule(w.scale.rule)}<h3>${esc(txt("own.estimates"))}</h3>${listOf(P.estimates.map((e) => `${say(w.scale[e.id])} <b>≈ ${esc(fmt(e.answer, e.unit))}</b>`))}<p>${say(w.scale.why)}</p>`;
-  if (step === "pattern") return `${rule(w.pattern.rule)}<p class="chip">${esc(pname(P.main))}</p><p>${say(w.pattern.why)}</p>`;
+  if (step === "pattern") return rule(w.pattern.rule) + asked(`${pid}-pattern`, `<p class="chip">${esc(pname(P.main))}</p><p>${say(w.pattern.why)}</p>`);
   if (step === "api") return `${rule(w.api.rule)}<h3>${esc(txt("own.entities"))}</h3>${listOf(P.entities.map((e) => `<b>${esc(e.id)}</b> <code>${esc(e.fields.join(", "))}</code><br><span class="soft">${say(w.entities[e.id])}</span>`))}<h3>${esc(txt("own.calls"))}</h3>${listOf(P.api.map((c) => `<code>${esc(c.right)}</code><br><span class="soft">${say(w.api[c.req])}</span>`))}${w.api.rules ? `<p>${say(w.api.rules)}</p>` : ""}`;
-  if (step === "data") return `${rule(w.data.rule)}<p><b>${esc(txt("own.store"))}:</b> ${esc(bname(P.data.store))}. <b>${esc(txt("own.key"))}:</b> <code>${esc(P.data.key)}</code></p><p>${say(w.data.why)}</p>${w.data.key ? `<p>${say(w.data.key)}</p>` : ""}`;
+  if (step === "data") return rule(w.data.rule) + asked(`${pid}-data`, `<p><b>${esc(txt("own.store"))}:</b> ${esc(bname(P.data.store))}. <b>${esc(txt("own.key"))}:</b> <code>${esc(P.data.key)}</code></p><p>${say(w.data.why)}</p>${w.data.key ? `<p>${say(w.data.key)}</p>` : ""}`);
   if (step === "design") {
     const ways = Object.keys(P.design.paths), on = open.path || ways[0];
     return `${rule(w.design.rule)}<p class="tools paths" role="group" aria-label="${esc(txt("own.paths"))}">${ways.map((x) => `<button class="btn${x === on ? " main" : ""}" data-path="${x}">${esc(x === on ? "● " : "")}${esc(plain(w.design[x]).split(":")[0])}</button>`).join("")}</p>
       ${diagram(P.design.nodes, P.design.edges, { label: labelIn(pid), path: P.design.paths[on], grey: knows(knownNow()["frame-" + P.main]) ? frameOf(pid) : {} })}
       <p>${say(w.design[on])}</p><p>${say(w.design.why)}</p>`;
   }
-  if (step === "deep") { const v = P.deep.knobs[part]; return `<span class="level">${esc(txt("level." + P.deep.levels[part]))}</span>${rule(w.deep[part].rule)}<p>${say(w.deep[part].why)}</p><p class="small soft">${esc(txt("level.note"))}</p>`; }
-  if (step === "talk" && part.startsWith("s-")) { const x = part.slice(2); return `<p class="chip">${esc(txt(P.swaps[x].holds ? "own.holds" : "own.breaks"))}</p><p>${say(w.swap[x].why)}</p>`; }
-  if (step === "talk") return `<p>${say(w.talk[part].a)}</p>`;
+  if (step === "deep") { const v = P.deep.knobs[part]; return `<span class="level">${esc(txt("level." + P.deep.levels[part]))}</span>${rule(w.deep[part].rule)}` + asked(`${pid}-deep-${part}`, `<p class="chip">${esc(X.knobs?.[part]?.[v]?.name ?? v)}</p><p>${say(w.deep[part].why)}</p><p class="small soft">${esc(txt("level.note"))}</p>`); }
+  if (step === "talk" && part.startsWith("s-")) { const x = part.slice(2); return asked(`${pid}-talk-${part}`, `<p class="chip">${esc(txt(P.swaps[x].holds ? "own.holds" : "own.breaks"))}</p><p>${say(w.swap[x].why)}</p>`); }
+  if (step === "talk") return asked(`${pid}-talk-${part}`, `<p>${say(w.talk[part].a)}</p>`);
   return "";
+}
+// A question shown with its answer asks first, with the options of its check. Known, it shows the answer at once.
+function asked(id, body) {
+  if (knows(knownNow()[id]) || !document.querySelector("#v-one.on")) return body;
+  const s = spot(id), pick = ownQuestion(s.pid, s.step, id + today(), s.part).steps.find((x) => x.kind === "pick");
+  return pick ? tryFirst(id, pick, body) : body;
 }
 // The title of a part: the step, a knob, a question, a swap.
 function partName(pid, step, part) {
   const w = W()[pid];
-  if (step === "deep") return `${X.knobs?.[part]?.name ?? part}: ${X.knobs?.[part]?.[PROB[pid].deep.knobs[part]]?.name ?? PROB[pid].deep.knobs[part]}`;
+  if (step === "deep") return `${title(pid)}: ${X.knobs?.[part]?.name ?? part}`;          // not the value: the block asks for it
   if (step === "talk" && part.startsWith("s-")) return `«${plain(w.swap[part.slice(2)].from)}» → «${plain(w.swap[part.slice(2)].to)}»`;
   if (step === "talk") return plain(w.talk[part].q);
   return `${title(pid)}: ${sname(step)}`;
@@ -180,7 +182,7 @@ function face(id) {
   if (s.kind === "knob") return D.knobs[n] && { name: X.knobs?.[n]?.name ?? n, ask: plain(X.knobs?.[n]?.ask), back: () => knobBody(n) };
   if (!partsOf(s.pid, s.step).includes(s.part)) return null;            // an old address of a step that is now cut into parts
   const ask = s.step === "deep" ? plain(X.knobs?.[s.part]?.ask) : s.part.startsWith("s-") ? txt("ask.swap") : s.step === "talk" ? plain(W()[s.pid].talk[s.part].q) : txt(`step.${s.step}.ask`);
-  return { name: s.part ? `${title(s.pid)}: ${partName(s.pid, s.step, s.part)}` : partName(s.pid, s.step, ""), ask, back: () => ownBody(s.pid, s.step, {}, s.part) };
+  return { name: s.part && s.step !== "deep" ? `${title(s.pid)}: ${partName(s.pid, s.step, s.part)}` : partName(s.pid, s.step, s.part), ask, back: () => ownBody(s.pid, s.step, {}, s.part) };
 }
 function home(id) {
   const s = spot(id);
@@ -242,30 +244,24 @@ const PAGES = { block: "blocks", term: "terms", num: "numbers", p: "patterns" };
 let shown = "";
 function route() {
   const id = decodeURIComponent(location.hash.slice(1)) || "learn", s = spot(id), at = id.match(new RegExp(`^(.+?)-(${STEPS.join("|")})$`));
-  let view = VIEWS[id] ? id : "learn", focus = "";
+  let view = VIEWS[id] ? id : "learn", focus = "", scoped = "";
   if (id.startsWith("sync-")) { offerCode(readCode(id.slice(5))); view = "learn"; }
-  else if (PROB[id]) { Object.assign(O, { pid: id, step: openStep(id) ?? STEPS[0] }); view = "one"; }
+  else if (PROB[id] || PROB[id.replace(/^learn-/, "")]) { const pid = PROB[id] ? id : id.slice(6); Object.assign(O, { pid, step: openStep(pid) ?? STEPS[0] }); view = "one"; }   // #learn-<id>: Routine Run opens a problem so
+  else if (PROB[id.replace(/^check-/, "")] && id.startsWith("check-")) { view = "check"; scoped = id.slice(6); }                                      // #check-<id>: a check of this problem only
   else if (at && PROB[at[1]]) { if (O.pid !== at[1] || O.step !== at[2]) O.path = ""; Object.assign(O, { pid: at[1], step: at[2] }); view = "one"; }   // a step with no part of its own: blocks, terms
   else if (s?.kind === "own") { if (O.pid !== s.pid || O.step !== s.step) O.path = ""; Object.assign(O, { pid: s.pid, step: s.step }); view = "one"; }
   else if (s && PAGES[s.kind]) { view = PAGES[s.kind]; focus = "b-" + id; }
   else if (s) { location.replace("#" + home(id)); return; }
-  if (view === "check" && shown !== "check" && (!Q.q || Q.over)) startCheck();
+  if (scoped && shown !== id) startCheck([...new Set(STEPS.flatMap((step) => Sec.items(scoped, step)))]);
+  else if (view === "check" && !scoped && shown !== "check" && (!Q.q || Q.over)) startCheck();
   for (const el of document.querySelectorAll("main>section")) el.classList.toggle("on", el.id === "v-" + view);
   for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (view === "one" ? "learn" : view));
   VIEWS[view]();
   if (focus && $(focus)) { $(focus).querySelector("details").open = true; $(focus).scrollIntoView({ block: "start" }); }
   else if (shown !== view + O.pid + O.step) scrollTo(0, 0);
-  shown = view === "one" ? view + O.pid + O.step : view;
+  shown = view === "one" ? view + O.pid + O.step : scoped ? id : view;
   document.title = view === "one" ? `${title(O.pid)}: ${sname(O.step)} | System Design` : txt("page.title");
 }
 addEventListener("hashchange", route);
-
-/* ---------- a link in a text opens its card over the page, so the reader stays on the step ---------- */
-const pop = document.body.appendChild(document.createElement("dialog"));
-pop.className = "pop";
-document.addEventListener("click", (e) => {
-  const a = e.target.closest("a.ref"), f = a && face(a.dataset.ref);
-  if (a && f) { e.preventDefault(); pop.innerHTML = `<form method="dialog"><button class="btn flat close" aria-label="${esc(txt("ref.close"))}">✕</button></form><h3>${esc(f.name)}</h3>${f.back()}<p class="keeps">${keepButton(a.dataset.ref)}<a href="#${a.dataset.ref}">${esc(txt("ref.page"))}</a></p>`; pop.showModal(); return; }
-  if (e.target === pop || e.target.closest(".pop a[href], .pop [data-keep]")) pop.close();
-});
+drawRoutine();                                                   // "Back to Routine Run" on whatever page a run opens
 route();

@@ -51,12 +51,13 @@ Need a block, term, number or knob that is not in `kb/`? Do not add it there: wr
 
 ## Marks inside every text
 
-Every explanation, in a problem and in `lang/*/blocks|terms|numbers|patterns|knobs.toml`, uses two marks:
+Every explanation, in a problem and in `lang/*/blocks|terms|numbers|patterns|knobs.toml`, uses the marks of learn-core (`core/web/marks.js`), the same in every section:
 
-- `*words*`: a key word, drawn underlined. Mark what the reader must take away: the number, the deciding fact, the result. One mark for every 15 words at most, so a short text has one; never a whole sentence. Not the words everybody knows.
+- `**words**`: a key word that matters most, a strong underline. The number, the deciding fact, the result the reader must take away.
+- `*words*`: a key word that matters less, a light underline. What helps to follow the reasoning.
 - `[words](kind-id)`: a link to a card, `block-`, `term-`, `num-`, `p-` or `knob-` and an id from `kb/`. A tap opens the card over the page. Link the first time a block, term or number comes up in a text, not every time.
 
-Every explanation over 20 words underlines at least one key word; `sd.check` says which do not.
+At most one strong mark for every 20 words and one light for every 10; a text of 20 words or more has a strong one. Never a whole sentence. The same idea gets the same level in en and ru. `sd.check` says what does not fit.
 
 ## How to tell: the criterion of every decision
 

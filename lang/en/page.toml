@@ -170,6 +170,3 @@ path = "Put the way of a request in order"
 talk = "Which answer is about this problem?"
 swap = "Does the design hold?"
 
-[ref]
-page = "Open its page"
-close = "Close"

@@ -2,54 +2,54 @@
 
 [reads]
 name = "Many reads"
-idea = "Put a [cache](block-cache) in front of the store and [replicas](block-replica) behind it, so *most reads never touch the primary*."
-signs = "Something is viewed, opened or looked up *10 to 1,000 times more often* than it is made: a lopsided [read-write ratio](term-read-write-ratio)."
-why = "One database node gives about [10,000 reads a second](num-sql-rps), one cache node about [100,000](num-redis-rps). With 95% [hits](term-hit-ratio) the database sees *one read in 20*."
+idea = "Put a *[cache](block-cache)* in front of the store and [replicas](block-replica) behind it, so **most reads never touch the primary**."
+signs = "Something is viewed, opened or looked up **10 to 1,000 times more often** than it is made: a lopsided *[read-write ratio](term-read-write-ratio)*."
+why = "One database node gives about [10,000 reads a second](num-sql-rps), one cache node about *[100,000](num-redis-rps)*. With 95% [hits](term-hit-ratio) the database sees **one read in 20**."
 
 [writes]
 name = "Many writes"
-idea = "[Split the data](block-shard) across nodes by a [key](term-partition-key), so writes *spread over many machines* instead of one primary."
-signs = "*Millions of small events a second* come in: sensors, clicks, locations, logs, and most are never read one by one."
-why = "One primary takes *a few thousand writes a second*, and [replicas](block-replica) do not help with writes. Ten shards take ten times more."
+idea = "*[Split the data](block-shard)* across nodes by a [key](term-partition-key), so writes **spread over many machines** instead of one primary."
+signs = "**Millions of small events a second** come in: sensors, clicks, locations, logs, and most are never *read one by one*."
+why = "One primary takes **a few thousand writes a second**, and [replicas](block-replica) *do not help with writes*. Ten shards take *ten times more*."
 
 [live]
 name = "Live updates"
-idea = "Keep an *open connection* to every online user, and pass each event through [pub/sub](block-pubsub) to the [gateway](block-ws) that holds the receiver."
-signs = "The words *\"instantly\", \"in real time\"*, \"online\" or \"typing\": the user sees the change without refreshing."
-why = "[Polling](knob-push) every second from 10 million users is *10 million requests a second*, nearly all empty. An open connection sends only when something happens."
+idea = "Keep an **open connection** to every online user, and pass each event through *[pub/sub](block-pubsub)* to the [gateway](block-ws) that holds the receiver."
+signs = "The words **\"instantly\", \"in real time\"**, \"online\" or \"typing\": the user sees the change *without refreshing*."
+why = "[Polling](knob-push) every second from 10 million users is **10 million requests a second**, *nearly all empty*. An open connection sends only when something happens."
 
 [contention]
 name = "One thing, many takers"
-idea = "Let *one transaction win* the item, with a [lock, a version check or a short hold](knob-contention), and tell the others it is gone."
-signs = "A *limited thing* many people want at the same moment: the last seat, a ticket drop, an item in stock, money in an account."
-why = "Without it two people both read \"1 left\" and *both buy*. A transaction in a [relational database](block-sql) is the cheapest place to make sure only one wins."
+idea = "Let **one transaction win** the item, with a *[lock, a version check or a short hold](knob-contention)*, and tell the others it is gone."
+signs = "A **limited thing** many people want *at the same moment*: the last seat, a ticket drop, an item in stock, money in an account."
+why = "Without it two people both read *\"1 left\"* and **both buy**. A transaction in a [relational database](block-sql) is the *cheapest place* to make sure only one wins."
 
 [files]
 name = "Big files"
-idea = "Keep file bytes in [object storage](block-blob) and only their metadata in the database; the client moves the bytes to storage *directly*."
-signs = "Users upload or download photos, videos or documents, *MB to GB each*."
-why = "Passing a 1 GB file through an app server *ties up a thread for minutes*. A [presigned URL](term-presigned-url) lets storage carry the bytes, and the server answers in milliseconds."
+idea = "Keep file bytes in [object storage](block-blob) and *only their metadata* in the database; the client moves the bytes to storage **directly**."
+signs = "Users upload or download *photos, videos or documents*, **MB to GB each**."
+why = "Passing a 1 GB file through an app server **ties up a thread for minutes**. A [presigned URL](term-presigned-url) lets storage carry the bytes, and the server *answers in milliseconds*."
 
 [jobs]
 name = "Work in the background"
-idea = "The request only puts a job on a [queue](block-queue) and *answers at once*; [workers](block-worker) do the slow part and retry on failure."
-signs = "Something takes *seconds to hours*, like turning a video into sizes or sending a million emails, and the user should not wait."
-why = "A request that waits 2 minutes holds a connection and *fails if the server restarts*. A queue keeps the job safe and lets you add workers when it grows."
+idea = "The request only puts a job on a [queue](block-queue) and **answers at once**; [workers](block-worker) do the slow part and *retry on failure*."
+signs = "Something takes **seconds to hours**, like turning a video into sizes or sending a million emails, and *the user should not wait*."
+why = "A request that waits 2 minutes holds a connection and **fails if the server restarts**. A queue *keeps the job safe* and lets you *add workers* when it grows."
 
 [workflow]
 name = "Steps over time"
-idea = "Write *every step's state* to the database, and let [workers](block-worker) move each case from one state to the next."
-signs = "A process with several steps that can *wait for hours or days*: pay, then ship, then deliver; a reminder that [fires later](block-scheduler)."
-why = "Keeping the state only in memory *loses it on the first restart*. In the database any worker can pick the case up where it stopped."
+idea = "Write **every step's state** to the database, and let [workers](block-worker) move each case *from one state to the next*."
+signs = "A process with several steps that can **wait for hours or days**: *pay, then ship, then deliver*; a reminder that [fires later](block-scheduler)."
+why = "Keeping the state only in memory **loses it on the first restart**. In the database any worker can pick the case up *where it stopped*."
 
 [nearby]
 name = "Things nearby"
-idea = "Split the map into cells with a [geo index](block-geoindex), so a search near a point *reads a few cells* instead of every point."
-signs = "The task asks for what is *close to the user*: drivers within 2 km, restaurants around, friends nearby."
-why = "Checking the distance to 10 million points [takes seconds](knob-geo). A geo index turns it into a lookup of *9 cells* with a few hundred points."
+idea = "Split the map into cells with a [geo index](block-geoindex), so a search near a point **reads a few cells** *instead of every point*."
+signs = "The task asks for what is **close to the user**: *drivers within 2 km*, restaurants around, friends nearby."
+why = "Checking the distance to 10 million points *[takes seconds](knob-geo)*. A geo index turns it into a lookup of **9 cells** with a few hundred points."
 
 [stream]
 name = "Counting a stream"
-idea = "Write every event to a [log](block-log), and let a [stream processor](block-stream) keep running counts over *windows of time*."
-signs = "Counts, totals or top lists over a flow of events that *must stay fresh*: views a minute, trending in the last hour."
-why = "Counting on every read *scans billions of rows*. A stream processor updates the count as each event comes and keeps the answer ready."
+idea = "Write every event to a [log](block-log), and let a [stream processor](block-stream) keep *running counts* over **windows of time**."
+signs = "Counts, totals or top lists over a flow of events that **must stay fresh**: views a minute, *trending in the last hour*."
+why = "Counting on every read **scans billions of rows**. A stream processor updates the count as each event comes and *keeps the answer ready*."

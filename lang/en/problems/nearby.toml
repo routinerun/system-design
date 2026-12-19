@@ -5,38 +5,38 @@ text = "Build the search of a city guide. {req:A user sees restaurants and shops
 
 [reqs]
 search = "Show the places within the chosen radius of the user"
-filter = "Filter the results by kind and sort them by rating or distance"
+filter = "Filter the results by kind and sort them *by rating or distance*"
 review = "Let a user write a review with 1 to 5 stars"
 booking = "Book a table or order delivery"
 directions = "Maps and the way to get there"
 personal = "Results tuned to the user's taste"
-why = "*Find, narrow down, review*: that is the product. Booking, maps and taste are real features, but each is a system of its own, so name them and leave them [out of scope](term-out-of-scope)."
-rule = "Keep what the task says the user does with the search. Leave a feature that is a system of its own and that the search works without."
+why = "**Find, narrow down, review**: that is the product. Booking, maps and taste are real features, but each is *a system of its own*, so name them and leave them [out of scope](term-out-of-scope)."
+rule = "Keep what the task says the user does with the search. Leave a feature that is *a system of its own* and that **the search works without**."
 
 [scale]
-searches = "100 million people search 5 times a day. How many searches a second?"
-places = "100 million places, about 1 KB each. How much do they take?"
-index = "The index keeps only the id and the cell of a place, about 20 bytes. How big is it?"
-why = "100,000,000 × 5 / [10⁵ seconds](num-seconds-day) = *5,000 searches a second*, at the evening [peak](term-peak) maybe 15,000. Edits are a few thousand a day: reads win by about *100,000 to 1*. Places: 10⁸ × [1 KB](num-row-size) = 100 GB, one SQL node with [replicas](block-replica) holds them. The index: 10⁸ × 20 B = *2 GB*, it sits in memory whole."
-rule = "Count the searches a second, and the size of the index apart from the rows. An index that fits in memory changes the choice more than the total bytes do."
+searches = "100 million people search *5 times a day*. How many searches a second?"
+places = "100 million places, *about 1 KB each*. How much do they take?"
+index = "The index keeps only the id and the cell of a place, *about 20 bytes*. How big is it?"
+why = "100,000,000 × 5 / [10⁵ seconds](num-seconds-day) = *5,000 searches a second*, at the evening [peak](term-peak) maybe 15,000. Edits are a few thousand a day: reads win by about *100,000 to 1*. Places: 10⁸ × [1 KB](num-row-size) = 100 GB, *one SQL node* with [replicas](block-replica) holds them. The index: 10⁸ × 20 B = **2 GB**, it sits in memory whole."
+rule = "Count the searches a second, and *the size of the index* apart from the rows. **An index that fits in memory** changes the choice more than the total bytes do."
 
 [pattern]
-why = "Every search is the same question: *what is near this point*. An ordinary index sorts by one number, and a point is two. A [geospatial index](block-geoindex) turns the two into *one key whose prefix is an area*, so places close on the map sit close in the index."
-rule = "Does the request give a point and ask what lies within a distance of it? Yes: [things nearby](p-nearby). It asks by a name or an id only: an ordinary index is enough."
+why = "Every search is the same question: *what is near this point*. An ordinary index sorts by one number, and *a point is two*. A [geospatial index](block-geoindex) turns the two into **one key whose prefix is an area**, so places close on the map sit close in the index."
+rule = "Does the request give a point and ask what lies **within a distance** of it? Yes: [things nearby](p-nearby). It asks *by a name or an id only*: an ordinary index is enough."
 
 [entities]
-place = "A restaurant or a shop: its name, kind, position, the geohash of the position, and the sum and count of its stars"
-review = "One user's stars and text about one place, and when they wrote it"
+place = "A restaurant or a shop: its name, kind, position, **the geohash of the position**, and *the sum and count of its stars*"
+review = "One user's stars and text *about one place*, and when they wrote it"
 
 [api]
-search = "GET, because it only reads. The point, radius, filters and sort are *in the query*; a [cursor](term-pagination) pages through the results. The user, if needed for anything, comes from the token."
-review = "POST, because it makes a new review under the place. The author is taken *from the token*, never from the body."
-rules = "GET reads and changes nothing. The user is *in the token*, not in the request. A status code says what happened. The path names things, not actions."
+search = "GET, because it only reads. The point, radius, filters and sort are **in the query**; a [cursor](term-pagination) pages through the results. The user, if needed for anything, comes *from the token*."
+review = "POST, because it makes *a new review* under the place. The author is taken **from the token**, never from the body."
+rules = "GET reads and *changes nothing*. The user is **in the token**, not in the request. A status code says what happened. The path names things, not actions."
 
 [data]
-why = "100 GB fits one [SQL node](block-sql), and a place is a row whose kind, rating and position are columns: *a filter is a WHERE* over the same row. A B-tree on the geohash turns one cell into *one range scan by prefix*."
-rule = "Ask how the data is read and how big it is. Filters over a few columns of one row, and it fits one node: SQL. One key only: key-value. Words in a text: search."
-key = "The geohash is the [key of the index](term-partition-key): every search *knows its cells*, and places of one area lie together. By the place id, a search would not know where to look."
+why = "*100 GB fits one* [SQL node](block-sql), and a place is a row whose kind, rating and position are columns: *a filter is a WHERE* over the same row. A B-tree on the geohash turns one cell into **one range scan by prefix**."
+rule = "Ask *how the data is read* and how big it is. Filters over a few columns of one row, and **it fits one node: SQL**. *One key only*: key-value. Words in a text: search."
+key = "The geohash is the [key of the index](term-partition-key): every search **knows its cells**, and *places of one area lie together*. By the place id, a search would not know where to look."
 
 [design]
 app = "Search service"
@@ -45,35 +45,35 @@ cache = "Cell cache"
 places = "Places"
 reviews = "Review service"
 rdb = "Reviews"
-search = "A search: the service works out the user's cell and its 8 neighbours, reads each from the cache, and only a miss goes to the index and the rows of places. Then it drops what is beyond the radius, filters and sorts."
-review = "A review: its own service writes it to the reviews store, keyed by the place, and adds the stars to the sum and count on the place row."
-why = "Reviews go through *their own service*: they are written all the time, while places barely change, and a slow review must never slow a search. The rating is [kept on the place row](term-denormalize) as *a sum and a count*, so a search never counts reviews."
-rule = "Start from the frame of the pattern. Add a box only for a requirement the frame does not answer: here, reviews, written more often than places and never allowed to slow a search."
+search = "A search: the service works out the user's cell and *its 8 neighbours*, reads each from the cache, and **only a miss goes to the index** and the rows of places. Then it *drops what is beyond the radius*, filters and sorts."
+review = "A review: *its own service* writes it to the reviews store, keyed by the place, and **adds the stars to the sum and count** on the place row."
+why = "Reviews go through *their own service*: they are written all the time, while places barely change, and a slow review must *never slow a search*. The rating is [kept on the place row](term-denormalize) as **a sum and a count**, so a search never counts reviews."
+rule = "Start from the *frame of the pattern*. Add a box only for a requirement the frame does not answer: here, reviews, written more often than places and **never allowed to slow a search**."
 
 [deep.geo]
-why = "The radius has *three fixed sizes*, so fixed cells fit. A geohash of 6 characters is a cell about 1.2 by 0.6 km, 5 characters about 5 by 5 km, 4 characters about 39 by 20 km: *pick the one at least as big as the radius*. Read the cell and its 8 neighbours from an ordinary index, then check the real distance. A quadtree fits when density swings a lot, but it lives in memory and has to be rebuilt."
-rule = "Is the radius one of a few fixed sizes? Yes: geohash cells. Any radius, and density swings from a desert to a city centre: quadtree. A few thousand places in all: just scan them."
+why = "The radius has *three fixed sizes*, so fixed cells fit. A geohash of 6 characters is a cell about 1.2 by 0.6 km, 5 characters about 5 by 5 km, 4 characters about 39 by 20 km: **pick the one at least as big as the radius**. Read the cell and *its 8 neighbours* from an ordinary index, then *check the real distance*. A quadtree fits when density swings a lot, but it lives in memory and has to be rebuilt."
+rule = "Is the radius one of a few fixed sizes? Yes: **geohash cells**. Any radius, and *density swings* from a desert to a city centre: quadtree. A few thousand places in all: *just scan them*."
 [deep.cache-write]
-why = "Places change *a few thousand times a day*, and a few minutes of delay is fine. So cache-aside with a [TTL](term-ttl) of a few minutes: the list of places of a cell is read from the [cache](block-cache), a miss fills it from the index, and an edit *simply waits for the TTL*. A cell in a big city is read thousands of times between two edits."
-rule = "May a read be a few minutes stale? Yes: cache-aside with a TTL, and an edit waits it out. No: write-through, the edit updates the cache too."
+why = "Places change *a few thousand times a day*, and a few minutes of delay is fine. So cache-aside with a [TTL](term-ttl) of a few minutes: the list of places of a cell is read from the [cache](block-cache), a miss fills it from the index, and an edit **simply waits for the TTL**. A cell in a big city is *read thousands of times between two edits*."
+rule = "May a read be a few minutes stale? Yes: **cache-aside with a TTL**, and an edit waits it out. No: *write-through*, the edit updates the cache too."
 [deep.partition]
-why = "At 100 GB *one node with replicas is enough*. When it grows, split by area: a [shard](block-shard) per geohash prefix, so a search with its 9 cells lands on *one or two shards*. Split by a hash of the id, every search would ask every shard. Dense cities get finer prefixes, so one shard does not hold all of London."
-rule = "Split by what every request already knows and reads together. A request looks at one area: by place. It reads one user's own data: by user. Nothing in common: by hash."
+why = "At 100 GB *one node with replicas is enough*. When it grows, split by area: a [shard](block-shard) per geohash prefix, so a search with its 9 cells lands on **one or two shards**. Split by a hash of the id, *every search would ask every shard*. Dense cities get finer prefixes, so one shard does not hold all of London."
+rule = "Split by **what every request already knows** and reads together. A request looks at one area: *by place*. It reads one user's own data: by user. Nothing in common: *by hash*."
 
 [swap.moving]
 from = "change rarely"
 to = "move every few seconds, like food trucks or couriers"
-why = "It breaks. A SQL row and a B-tree cannot take *a new position every few seconds* from every place, and a cache with a TTL of minutes *shows where they were*. The index has to move into memory, for example [Redis](block-kv) geo commands, updated on every ping."
+why = "It breaks. A SQL row and a B-tree cannot take **a new position every few seconds** from every place, and a cache with a TTL of minutes *shows where they were*. The index has to *move into memory*, for example [Redis](block-kv) geo commands, updated on every ping."
 
 [talk.pattern]
 q = "Why not just WHERE lat BETWEEN … AND lng BETWEEN …?"
-a = "An index on (lat, lng) *narrows only by latitude*, then scans a strip around the whole globe. A [geohash](knob-geo) turns the two numbers into *one string whose prefix is an area*, so one index finds a cell with one range read."
+a = "An index on (lat, lng) *narrows only by latitude*, then scans a strip around the whole globe. A [geohash](knob-geo) turns the two numbers into **one string whose prefix is an area**, so one index finds a cell with *one range read*."
 [talk.scale-up]
-q = "Searches grow ten times, 150,000 a second at the peak. What gives first?"
-a = "*The reads of the index and the place rows*. Most searches hit the same few thousand city cells, so a higher [share of cache hits](term-hit-ratio) takes most of it; behind the cache add [read replicas](block-replica). A very hot city spreads its cells over *more cache nodes*."
+q = "Searches grow ten times, *150,000 a second* at the peak. What gives first?"
+a = "**The reads of the index and the place rows**. Most searches hit *the same few thousand city cells*, so a higher [share of cache hits](term-hit-ratio) takes most of it; behind the cache add [read replicas](block-replica). A very hot city spreads its cells over *more cache nodes*."
 [talk.trade-off]
 q = "Geohash or quadtree?"
-a = "A geohash is a string column: *any database indexes it*, and a cell never moves. A [quadtree](knob-geo) splits only where places are dense, so every leaf holds about the same number, but it *lives in memory* and must be rebuilt or locked on changes."
+a = "A geohash is a string column: **any database indexes it**, and a cell never moves. A [quadtree](knob-geo) splits only where places are dense, so every leaf holds *about the same number*, but it *lives in memory* and must be rebuilt or locked on changes."
 [talk.failure]
-q = "A user stands at the edge of a cell. What goes wrong if the search reads only that cell?"
-a = "A café 50 m away across the border sits in the next cell and *is missed*. Always read *the cell and its 8 neighbours*, then drop what is beyond the radius by real distance."
+q = "A user stands at *the edge of a cell*. What goes wrong if the search reads only that cell?"
+a = "A café 50 m away across the border sits in the next cell and *is missed*. Always read **the cell and its 8 neighbours**, then drop what is beyond the radius *by real distance*."

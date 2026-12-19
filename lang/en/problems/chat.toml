@@ -10,34 +10,34 @@ receipts = "Show who has read a message"
 calls = "Voice and video calls"
 channels = "Channels with millions of readers"
 e2e = "End-to-end encryption"
-why = "*Send, get on every device, see it read*: that is the chat. Calls, huge channels and encryption are real products of their own, so say them out loud and leave them [out of scope](term-out-of-scope)."
-rule = "Keep what the task names as something the user does. Leave what would be a product of its own: if it needs its own boxes and the core works without it, name it and set it aside."
+why = "**Send, get on every device, see it read**: that is the chat. Calls, huge channels and encryption are real *products of their own*, so say them out loud and leave them *[out of scope](term-out-of-scope)*."
+rule = "Keep what the task names as *something the user does*. Leave what **would be a product of its own**: if it needs its own boxes and *the core works without it*, name it and set it aside."
 
 [scale]
-messages = "500 million people a day send 40 messages each. How many messages a second?"
-storage = "About 100 bytes a message with its fields. How much new history a day?"
-why = "500,000,000 × 40 = 2·10¹⁰ messages a day, / [10⁵ seconds](num-seconds-day) = *200,000 a second*, at the [peak](term-peak) twice that. 2·10¹⁰ × 100 B = *2 TB a day*, about 700 TB a year: a store that grows by adding nodes. If 100 million devices are online at once and one [gateway](block-ws) holds 100,000 connections, that is *1,000 gateways*."
-rule = "Count messages a second and bytes a day. When devices hold a connection, count also how many are online at once: that number sizes the gateways."
+messages = "*500 million people a day* send **40 messages each**. How many messages a second?"
+storage = "**About 100 bytes a message** with its fields. How much new history a day?"
+why = "500,000,000 × 40 = 2·10¹⁰ messages a day, / [10⁵ seconds](num-seconds-day) = **200,000 a second**, at the [peak](term-peak) twice that. 2·10¹⁰ × 100 B = *2 TB a day*, about 700 TB a year: a store that grows by adding nodes. If 100 million devices are online at once and one [gateway](block-ws) holds 100,000 connections, that is *1,000 gateways*."
+rule = "Count messages a second and *bytes a day*. When devices hold a connection, count also **how many are online at once**: that number sizes the gateways."
 
 [pattern]
-why = "The server must *speak first*: a message for you arrives while your app is just open and waiting. Asking 'anything new?' every second from 100 million devices is wasteful, so each device keeps *one connection open* and the server pushes down it."
-rule = "Ask who speaks first. The client asks and the server answers: plain requests. The server must tell the client the moment something happens: [live updates](p-live)."
+why = "The server must **speak first**: a message for you arrives while your app is just open and waiting. Asking 'anything new?' every second from 100 million devices is wasteful, so each device keeps *one connection open* and the server pushes down it."
+rule = "Ask *who speaks first*. The client asks and the server answers: plain requests. The server must tell the client the moment something happens: **[live updates](p-live)**."
 
 [entities]
-message = "One message in one chat, with its number in that chat and an id the sender made"
+message = "One message in one chat, with *its number in that chat* and **an id the sender made**"
 chat = "A conversation and its members, two or up to 100"
-device = "One phone or laptop of a person, its push token and the last message it has"
+device = "One phone or laptop of a person, its *push token* and **the last message it has**"
 
 [api]
-send = "POST makes a message. message_id is made by the phone, so a resend after a lost answer is *the same message*, not a new one. The sender comes from the token. In practice the same call travels over the [WebSocket](block-ws)."
-sync = "GET reads everything after the last number the device has. A device that was offline asks once and gets *exactly what it missed*, in order."
-receipts = "PUT, because it sets one value, the last number I have read, and *setting it twice changes nothing*. 204: there is nothing to send back."
-rules = "GET reads and changes nothing. The user is *in the token*, not in the body. A status code says what happened. Paths are nouns, the method is the verb."
+send = "POST makes a message. message_id is *made by the phone*, so a resend after a lost answer is **the same message**, not a new one. The sender comes from the token. In practice the same call travels over the [WebSocket](block-ws)."
+sync = "GET reads everything *after the last number* the device has. A device that was offline asks once and gets **exactly what it missed**, in order."
+receipts = "PUT, because it sets one value, *the last number I have read*, and **setting it twice changes nothing**. 204: there is nothing to send back."
+rules = "GET reads and *changes nothing*. The user is **in the token**, not in the body. A status code says what happened. Paths are nouns, the method is the verb."
 
 [data]
-why = "Messages are written all the time and read as a range: *the last 100 of this chat*. A [wide-column store](block-wide) does both: rows of one chat lie together sorted by number, and it *grows by adding nodes*. Who is online changes every second and is read by key, so it lives in a [key-value store](block-kv) with a [TTL](term-ttl)."
-rule = "Ask how the data is read and how fast it grows. One key: key-value. A range of one owner, written nonstop and growing without end: wide-column. Joins or exact transactions: SQL."
-key = "[Partition](term-partition-key) by the chat: one chat is one place, sorted by number, so a page of history is *one read*. By the user, a group message would be *copied into every member's partition*."
+why = "Messages are written all the time and read as a range: *the last 100 of this chat*. A [wide-column store](block-wide) does both: rows of one chat lie together sorted by number, and it **grows by adding nodes**. Who is online changes every second and is read by key, so it lives in a [key-value store](block-kv) with a [TTL](term-ttl)."
+rule = "Ask how the data is read and **how fast it grows**. One key: key-value. A range of one owner, written nonstop and *growing without end*: wide-column. Joins or exact transactions: SQL."
+key = "[Partition](term-partition-key) by the chat: one chat is one place, sorted by number, so a page of history is **one read**. By the user, a group message would be *copied into every member's partition*."
 
 [design]
 ws = "Gateways"
@@ -46,40 +46,40 @@ db = "Messages"
 sessions = "Who is online"
 notify = "Notifier"
 apns = "APNs / FCM"
-connect = "A device connects: the gateway writes 'this device is with me' to the online map, subscribes to the person's channel and sends everything after the device's last number."
-send = "A message: the gateway gives it the next number of the chat, stores it, answers the sender, and publishes it to the channel of every member; the gateways that hold those members push it down."
-offline = "A member with no live device: the online map says nobody holds them, so the notifier sends a push through APNs or FCM, and the message waits in the store until the device comes back."
-why = "[Gateways](block-ws) hold connections, and that is all they hold: a message is *stored before anybody is told* about it. [Pub/sub](block-pubsub) means a gateway never needs to know which other gateway holds the receiver."
-rule = "Start from the frame of the pattern. Add a box only for a requirement the frame does not answer: here, a device with no open connection must still hear about a message."
+connect = "A device connects: the gateway writes 'this device is with me' to the online map, *subscribes to the person's channel* and sends **everything after the device's last number**."
+send = "A message: the gateway gives it *the next number of the chat*, **stores it**, answers the sender, and *publishes it to the channel of every member*; the gateways that hold those members push it down."
+offline = "A member with no live device: the online map says nobody holds them, so the notifier **sends a push through APNs or FCM**, and the message *waits in the store* until the device comes back."
+why = "[Gateways](block-ws) hold connections, and that is all they hold: a message is **stored before anybody is told** about it. [Pub/sub](block-pubsub) means a gateway *never needs to know which other gateway* holds the receiver."
+rule = "Start from the frame of the pattern. Add a box *only for a requirement the frame does not answer*: here, **a device with no open connection** must still hear about a message."
 
 [deep.push]
-why = "A message must arrive *within a second* and either side may write at any time. A [WebSocket](block-ws) is one connection both ways that stays open, so the server pushes the moment a message arrives. Polling every second would be *100 million requests a second*, almost all of them empty."
-rule = "Who talks, and how soon? A minute late is fine: poll. Only the server talks: SSE. Both sides at any moment, within a second: WebSocket."
+why = "A message must arrive **within a second** and either side may write at any time. A [WebSocket](block-ws) is one connection both ways that stays open, so the server pushes the moment a message arrives. Polling every second would be *100 million requests a second*, almost all of them empty."
+rule = "Who talks, and how soon? A minute late is fine: poll. *Only the server talks*: SSE. **Both sides at any moment**, within a second: WebSocket."
 [deep.delivery]
-why = "Nothing may be lost, so the sender's phone *resends until the server answers* with the number, and the server resends to a device until it confirms. A message can therefore *arrive twice*. [Exactly once](term-exactly-once) over a network that drops answers is not something one side can promise."
-rule = "Can a message be lost? No: resend until confirmed, [at least once](term-at-least-once). Yes, and a lost one costs nothing, like a typing dot: send once, at most once."
+why = "Nothing may be lost, so the sender's phone *resends until the server answers* with the number, and the server resends to a device until it confirms. A message can therefore **arrive twice**. [Exactly once](term-exactly-once) over a network that drops answers is not something one side can promise."
+rule = "Can a message be lost? No: **resend until confirmed**, [at least once](term-at-least-once). Yes, and *a lost one costs nothing*, like a typing dot: send once, at most once."
 [deep.dedup]
-why = "Every message carries an [id its sender made](block-idemkey). The server keeps the ids of the last minutes per chat and turns a repeat into *the same answer*, and the phone drops an id it has already shown. A set is enough: *the ids per chat are few*."
-rule = "How many ids must be remembered, and may a mistake slip through? Few, or a mistake is not allowed: an exact set. Billions, and a rare miss is fine: a Bloom filter."
+why = "Every message carries an [id its sender made](block-idemkey). The server keeps the ids of the last minutes per chat and turns a repeat into **the same answer**, and the phone drops an id it has already shown. A set is enough: *the ids per chat are few*."
+rule = "**How many ids must be remembered**, and may a mistake slip through? Few, or a mistake is not allowed: *an exact set*. Billions, and a rare miss is fine: a Bloom filter."
 
 [swap.groups]
 from = "small groups of up to 100 people"
 to = "channels with a million readers"
-why = "It breaks. Publishing every message to a million channels and keeping *a million read receipts* per message does not work. Big channels need [fan-out on read](knob-fan-out): readers pull the channel's newest messages, and receipts become *a counter*."
+why = "It breaks. Publishing every message to a million channels and keeping *a million read receipts* per message does not work. Big channels need **[fan-out on read](knob-fan-out)**: readers pull the channel's newest messages, and receipts become *a counter*."
 [swap.history]
 from = "history is kept forever"
 to = "messages disappear after 7 days"
-why = "It holds. Write every message with a [TTL](term-ttl) of 7 days, and the store *drops old rows by itself*. A device that was offline longer just gets less."
+why = "It holds. Write every message with a [TTL](term-ttl) of 7 days, and the store **drops old rows by itself**. A device that was offline longer just *gets less*."
 
 [talk.pattern]
 q = "Why keep connections open instead of plain requests?"
-a = "The server has to *speak first*, the moment a message for you arrives. With 100 million devices online, asking every second would be *100 million mostly empty requests* a second; one open [WebSocket](block-ws) each costs nothing until there is a message."
+a = "The server has to **speak first**, the moment a message for you arrives. With 100 million devices online, asking every second would be *100 million mostly empty requests* a second; one open [WebSocket](block-ws) each costs nothing until there is a message."
 [talk.scale-up]
 q = "Traffic grows ten times. What gives first?"
-a = "*The gateways and the bus*: ten times the connections means ten thousand [gateways](block-ws), and [pub/sub](block-pubsub) carries 2 million messages a second. Add gateways and *split the bus by channel*. The message store grows by adding nodes."
+a = "*The gateways and the bus*: ten times the connections means ten thousand [gateways](block-ws), and [pub/sub](block-pubsub) carries 2 million messages a second. Add gateways and **split the bus by channel**. The message store grows by adding nodes."
 [talk.trade-off]
 q = "At-least-once with dedup, or exactly-once?"
-a = "[Exactly-once](term-exactly-once) across a network that loses answers cannot be promised by one side. Resending until confirmed and *dropping repeats by message id* gives the same result for the reader, at the cost of keeping recent ids."
+a = "[Exactly-once](term-exactly-once) across a network that loses answers *cannot be promised by one side*. Resending until confirmed and **dropping repeats by message id** gives the same result for the reader, at the cost of keeping recent ids."
 [talk.failure]
 q = "A gateway with 100,000 connections dies. What happens?"
-a = "Those devices reconnect to other gateways, with *a random delay* so they do not all hit at once. Nothing is lost, because a message is *stored before it is pushed*: every device asks for everything after its last number and catches up."
+a = "Those devices reconnect to other gateways, with *a random delay* so they do not all hit at once. Nothing is lost, because a message is **stored before it is pushed**: every device asks for everything after its last number and catches up."
